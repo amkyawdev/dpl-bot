@@ -2,6 +2,7 @@ import { escapeHtml, formatDuration, safeBase, safeFilename } from "../lib/text.
 import { toUserMessage } from "../lib/errors.js";
 import { sendDocumentFile, sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
 import { acquireLock, releaseLock } from "../lib/user.js";
+import { isAdmin } from "../lib/quota.js";
 import { getGlobalModel, getResolver } from "../lib/settings.js";
 import { buildSrt, srtFileName } from "../lib/srt.js";
 import { refundQuota, reserveQuota } from "../lib/quota.js";
@@ -166,7 +167,13 @@ async function runJob(env, msg, target, userId) {
   } catch (err) {
     console.error("job failed", err?.code || err?.name || "error", err?.message || String(err));
     await refundQuota(env, userId);
-    await progress.stop(`❌ ${escapeHtml(toUserMessage(err))}`);
+
+    const admin = isAdmin(env, userId);
+    const friendly = admin && (err?.code === "TIKTOK_LIMIT" || err?.code === "YOUTUBE_RESOLVER")
+      ? "⏳ ဒီလင့်ခ်ကို ခေတ္တ မရနိုင်ပါ။ ခဏနေမှ ပြန်ကြိုးစားပါ (Admin)။"
+      : `❌ ${escapeHtml(toUserMessage(err))}`;
+
+    await progress.stop(friendly);
   }
 }
 
