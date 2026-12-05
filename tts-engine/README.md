@@ -14,18 +14,21 @@ python app.py          # http://localhost:5000
 
 ## Deploy
 
-Any Python host works (Render, Fly, Railway, a VPS, or Docker):
+This service is optional. The Worker already speaks Burmese through a
+Hugging Face Space (`engine: "hf"`), so this Flask app is only needed if
+you want a different voice (for example Azure Nilar or edge-tts) on your
+own Python host.
+
+Any Python host with Docker works:
 
 ```bash
 docker build -t myanmar-tts .
 docker run -p 5000:5000 myanmar-tts
 ```
 
-Render: new Web Service → this folder → build `pip install -r requirements.txt` →
-start `python app.py`.
-
 Then point the bot at it:
 
 ```text
 /settts https://your-host
 ```
+
