@@ -21,7 +21,10 @@ so no second Worker is needed:
 - `/setresolver` — **admin only**; points the bot at a cobalt/Piped resolver at runtime
 - `/settts` — **admin only**; points the bot at a Nilar TTS engine (`POST /tts`)
 - Example TikTok and YouTube links are shown in `/start` and `/help`
-- Animated progress message (spinner + bar + elapsed time)
+- Scripted status animation: “I got your link” → “I'm starting to study that movie” →
+  “I am writing a Recap” → “&lt;movie&gt; recap.srt” → “Text to speech conversion” →
+  “&lt;movie&gt; tts.mp3” → “Finished processing.”
+- Delivers the recap text, a timed `.srt` file and a `<movie> tts.mp3` audio file
 - 3 runs/day/user in Asia/Yangon, refunded when a run fails
 - `ADMIN_ID` users bypass the limit (♾️ in `/account`)
 - Per-user lock, webhook secret check, TikTok/YouTube-only links
