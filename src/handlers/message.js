@@ -1,8 +1,9 @@
-import { escapeHtml, formatDuration, safeFilename } from "../lib/text.js";
+import { escapeHtml, formatDuration, safeBase, safeFilename } from "../lib/text.js";
 import { toUserMessage } from "../lib/errors.js";
-import { sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
+import { sendDocumentFile, sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
 import { acquireLock, releaseLock } from "../lib/user.js";
 import { getGlobalModel, getResolver } from "../lib/settings.js";
+import { buildSrt, srtFileName } from "../lib/srt.js";
 import { refundQuota, reserveQuota } from "../lib/quota.js";
 import { extractUrl, parseTarget } from "../lib/urls.js";
 import { Progress } from "../lib/progress.js";
@@ -69,13 +70,12 @@ async function runJob(env, msg, target, userId) {
   progress.start();
 
   try {
-    progress.setPhase("resolve");
+    progress.setPhase("link");
     const media = await resolveMedia(env, target);
+    progress.setTitle(media.title);
 
-    progress.setPhase("download");
+    progress.setPhase("study");
     const file = await downloadMedia(env, media.url);
-
-    progress.setPhase("transcribe");
     const stt = await transcribe(env, file.bytes, file.contentType);
 
     progress.setPhase("recap");
@@ -94,11 +94,17 @@ async function runJob(env, msg, target, userId) {
 
     const recap = await recapPromise;
     const fileOutcome = await filePromise;
-    progress.setPhase("voice");
+
+    const durationSec = media.durationSec ?? stt.durationSec;
+    const base = safeBase(media.title);
+
+    progress.setPhase("srt");
+    const srt = buildSrt(recap, durationSec);
+
+    progress.setPhase("tts");
     const voice = await maybeSynthesizeVoice(env, recap);
 
-    progress.setPhase("finish");
-    const durationSec = media.durationSec ?? stt.durationSec;
+    progress.setPhase("mp3");
     const footer = recapFooter({
       model,
       platform: target.platform,
@@ -108,10 +114,20 @@ async function runJob(env, msg, target, userId) {
     });
     const note = fileOutcome?.note ? `\n\n${fileOutcome.note}` : "";
     const chunks = splitForTelegram(`${escapeHtml(recap)}${footer}${note}`, 4000);
-
-    await progress.stop(chunks[0]);
-    for (const chunk of chunks.slice(1)) {
+    for (const chunk of chunks) {
       await sendMessage(env, chatId, chunk);
+    }
+
+    if (srt) {
+      try {
+        await sendDocumentFile(env, chatId, {
+          bytes: new TextEncoder().encode(srt),
+          filename: srtFileName(media.title),
+          caption: "📄 Recap subtitles",
+        });
+      } catch (err) {
+        console.error("send srt failed:", err?.description || err?.message);
+      }
     }
 
     if (voice?.bytes) {
@@ -128,9 +144,9 @@ async function runJob(env, msg, target, userId) {
           await sendMediaFile(env, chatId, {
             bytes: voice.bytes,
             contentType: voice.contentType,
-            filename: "Myanmar-Recap.mp3",
+            filename: `${base} tts.mp3`,
             kind: "audio",
-            title: "မြန်မာ Recap",
+            title: `${base} tts`,
             performer: voice.voiceLabel,
             caption,
           });
@@ -142,6 +158,9 @@ async function runJob(env, msg, target, userId) {
     } else if (voice?.note) {
       await sendMessage(env, chatId, voice.note);
     }
+
+    progress.setPhase("mp3");
+    await progress.stop("✅ Finished processing.");
 
     console.log("job done", JSON.stringify({ user: userId, model, via: media.via }));
   } catch (err) {

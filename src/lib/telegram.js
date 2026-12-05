@@ -101,6 +101,17 @@ export function sendMediaFile(env, chatId, { bytes, contentType, filename, kind,
   return postMultipart(env, method, form);
 }
 
+export function sendDocumentFile(env, chatId, { bytes, filename, caption, contentType = "application/x-subrip" }) {
+  const form = new FormData();
+  form.set("chat_id", String(chatId));
+  if (caption) {
+    form.set("caption", caption);
+    form.set("parse_mode", "HTML");
+  }
+  form.set("document", new Blob([bytes], { type: contentType }), filename);
+  return postMultipart(env, "sendDocument", form);
+}
+
 export function sendVoiceFile(env, chatId, { bytes, contentType, caption, duration }) {
   const form = new FormData();
   form.set("chat_id", String(chatId));

@@ -4,26 +4,25 @@ import { progressBar } from "./text.js";
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
 export const PHASES = [
-  { key: "check", icon: "🔗", label: "လင့်ခ် စစ်ဆေးနေသည်", pct: 8 },
-  { key: "resolve", icon: "🌐", label: "မီဒီယာ ရင်းမြစ် ရှာဖွေနေသည်", pct: 20 },
-  { key: "download", icon: "⬇️", label: "ဗီဒီယို ဒေါင်းလုဒ်လုပ်နေသည်", pct: 36 },
-  { key: "transcribe", icon: "📝", label: "အသံမှ စာသား ပြောင်းနေသည်", pct: 62 },
-  { key: "recap", icon: "🤖", label: "မြန်မာ Recap ရေးနေသည်", pct: 80 },
-  { key: "voice", icon: "🔊", label: "မြန်မာသံ ဖန်တီးနေသည်", pct: 90 },
-  { key: "finish", icon: "✨", label: "အပြီးသတ် ပြင်ဆင်နေသည်", pct: 97 },
+  { key: "link", icon: "🔗", label: "I got your link.", pct: 6 },
+  { key: "study", icon: "🎬", label: "I'm starting to study that movie.", pct: 22 },
+  { key: "recap", icon: "✍️", label: "I am writing a Recap.", pct: 55 },
+  { key: "srt", icon: "📄", label: "{title} recap.srt", pct: 70 },
+  { key: "tts", icon: "🔊", label: "Text to speech conversion", pct: 84 },
+  { key: "mp3", icon: "🎵", label: "{title} tts.mp3", pct: 95 },
 ];
 
-export function renderProgress({ frame = 0, phaseIndex = 0, elapsedSec = 0 } = {}) {
+export function renderProgress({ frame = 0, phaseIndex = 0, elapsedSec = 0, title = "" } = {}) {
   const phase = PHASES[Math.max(0, Math.min(PHASES.length - 1, phaseIndex))];
   const spin = SPINNER[Math.abs(frame) % SPINNER.length];
+  const name = title || "movie";
+  const label = phase.label.replace("{title}", name);
   return [
-    "<b>🎬 မြန်မာ Recap ပြင်ဆင်နေသည်</b>",
+    "<b>🎬 Processing your movie</b>",
     "",
-    `${spin} ${phase.icon} ${phase.label}…`,
+    `${spin} ${phase.icon} ${label}`,
     `${progressBar(phase.pct)} ${phase.pct}%`,
     `⏱ ${elapsedSec}s`,
-    "",
-    "<i>ဗီဒီယို အရှည်ပေါ် မူတည်ပြီး ၁–၃ မိနစ် ကြာနိုင်သည်။</i>",
   ].join("\n");
 }
 
@@ -39,7 +38,12 @@ export class Progress {
     this.startedAt = now();
     this.frame = 0;
     this.phaseIndex = 0;
+    this.title = "";
     this.running = false;
+  }
+
+  setTitle(title) {
+    if (title) this.title = title;
   }
 
   start() {
@@ -69,6 +73,7 @@ export class Progress {
       frame: this.frame,
       phaseIndex: this.phaseIndex,
       elapsedSec,
+      title: this.title,
     });
     try {
       await editMessage(this.env, this.chatId, this.messageId, text);

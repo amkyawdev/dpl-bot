@@ -73,3 +73,13 @@ export function progressBar(pct, blocks = 10) {
   const filled = Math.max(0, Math.min(blocks, Math.round((pct / 100) * blocks)));
   return "▰".repeat(filled) + "▱".repeat(blocks - filled);
 }
+
+export function safeBase(title, fallback = "movie") {
+  const base = String(title || fallback)
+    .normalize("NFKC")
+    .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+  return base || fallback;
+}
