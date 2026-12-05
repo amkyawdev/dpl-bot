@@ -1,4 +1,5 @@
 import { UserError } from "../lib/errors.js";
+import { getTtsEngine } from "../lib/settings.js";
 
 const TTS_LABELS = /(ခေါင်းစဉ်|Hook|အဓိကအချက်များ|အခန်းလိုက်\s*အကျဉ်း|နိဂုံး|အနှစ်ချုပ်|အကျဉ်းချုပ်)\s*[:：]/gu;
 
@@ -50,6 +51,12 @@ export function buildSsml(text, voice = "my-MM-NilarNeural", lang = "my-MM") {
 export async function synthesize(env, text) {
   const script = recapToSpeech(text, Number(env.TTS_MAX_CHARS || 3000));
   if (!script) throw new UserError("အသံထွက်ရန် စာသား မရှိပါ။", "TTS_EMPTY");
+
+  const engine = await getTtsEngine(env);
+  const pref = String(env.TTS_PROVIDER || "auto").toLowerCase();
+  if (pref === "engine" || (pref === "auto" && engine.url)) {
+    return viaEngine(engine, script);
+  }
 
   const provider = pickTtsProvider(env);
   if (provider === "worker") return viaWorker(env, script);
@@ -180,4 +187,37 @@ function base64ToBytes(b64) {
   const out = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
   return out;
+}
+
+async function viaEngine(engine, script) {
+  const base = engine.url.replace(/\/+$/, "");
+  const url = base.endsWith("/tts") ? base : `${base}/tts`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      text: script,
+      voice: engine.voice || "my-MM-NilarNeural",
+      rate: engine.rate || "+0%",
+    }),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error("tts engine error", res.status, detail.slice(0, 300));
+    throw new UserError("အသံ ထုတ်လုပ်မှု မအောင်မြင်ပါ။ (TTS engine)", "TTS_FAILED");
+  }
+
+  const contentType = res.headers.get("content-type") || "audio/mpeg";
+  if (!/^audio\//i.test(contentType)) {
+    console.error("tts engine returned", contentType);
+    throw new UserError("TTS engine မှ အသံဖိုင် မပြန်ပါ။", "TTS_FAILED");
+  }
+
+  return {
+    bytes: new Uint8Array(await res.arrayBuffer()),
+    contentType,
+    voiceLabel: engine.voice || "မြန်မာသံ",
+    provider: "engine",
+  };
 }

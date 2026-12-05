@@ -50,3 +50,58 @@ test("buildSsml escapes text and names the Nilar voice", () => {
   assert.match(ssml, /a &lt; b &amp; &quot;c&quot;/);
   assert.equal(escapeXml("'"), "&apos;");
 });
+
+class FakeKV {
+  constructor() { this.store = new Map(); }
+  async get(key, type) {
+    const value = this.store.get(key);
+    if (value === undefined) return null;
+    return type === "json" ? JSON.parse(value) : value;
+  }
+  async put(key, value) { this.store.set(key, value); }
+  async delete(key) { this.store.delete(key); }
+}
+
+test("synthesize calls the configured TTS engine with voice and rate", async () => {
+  const { synthesize } = await import("../src/services/tts.js");
+  const { setTtsEngine } = await import("../src/lib/settings.js");
+
+  let captured = null;
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    captured = { url: String(url), body: JSON.parse(init.body) };
+    return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { "content-type": "audio/mpeg" } });
+  };
+
+  try {
+    const env = { QUOTA: new FakeKV(), TTS_PROVIDER: "auto", TTS_MAX_CHARS: "3000" };
+    await setTtsEngine(env, { url: "https://tts.example.com", voice: "my-MM-NilarNeural", rate: "+10%" });
+
+    const out = await synthesize(env, "🎬 ခေါင်းစဉ်: စက်ရုပ်\nမင်္ဂလာပါ");
+    assert.equal(out.provider, "engine");
+    assert.equal(out.contentType, "audio/mpeg");
+    assert.equal(out.voiceLabel, "my-MM-NilarNeural");
+    assert.equal(captured.url, "https://tts.example.com/tts");
+    assert.equal(captured.body.voice, "my-MM-NilarNeural");
+    assert.equal(captured.body.rate, "+10%");
+    assert.ok(!captured.body.text.includes("🎬"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("synthesize reports engine failures", async () => {
+  const { synthesize } = await import("../src/services/tts.js");
+  const { setTtsEngine } = await import("../src/lib/settings.js");
+
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response("nope", { status: 502 });
+
+  try {
+    const env = { QUOTA: new FakeKV(), TTS_PROVIDER: "auto" };
+    await setTtsEngine(env, { url: "https://tts.example.com" });
+    await assert.rejects(() => synthesize(env, "မင်္ဂလာပါ"), /အသံ ထုတ်လုပ်မှု မအောင်မြင်ပါ/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

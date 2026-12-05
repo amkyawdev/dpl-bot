@@ -18,6 +18,7 @@ so no second Worker is needed:
 - `/start`, `/account`, `/admin`, `/help` with inline keyboards
 - `/model` — **admin only**; switches the global recap model (buttons or `/model <id>`)
 - `/setresolver` — **admin only**; points the bot at a cobalt/Piped resolver at runtime
+- `/settts` — **admin only**; points the bot at a Nilar TTS engine (`POST /tts`)
 - Example TikTok and YouTube links are shown in `/start` and `/help`
 - Animated progress message (spinner + bar + elapsed time)
 - 3 runs/day/user in Asia/Yangon, refunded when a run fails
@@ -115,10 +116,20 @@ The recap is spoken automatically, in this order:
 
 | Provider | Voice | Notes |
 | --- | --- | --- |
-| **TTS worker** | `my-MM` | Default; free, no key |
-| Azure Speech | `my-MM-NilarNeural` (နီလာ) | Best quality |
+| **TTS engine** (`/settts`) | `my-MM-NilarNeural` | Your own `POST /tts {text, voice, rate}` service; free Nilar via edge-tts |
+| TTS worker | `my-MM` | Default; free, no key |
+| Azure Speech | `my-MM-NilarNeural` (နီလာ) | Best quality, free tier 0.5M chars/month |
 | Google Cloud TTS | `my-MM-Standard-A` | Good |
 | chatanywhere `tts-1` | `nova` | Weak Burmese |
+
+The fastest route to a free Nilar voice is the Flask service in `tts-engine/` — deploy it
+anywhere Python runs, then:
+
+```text
+/settts https://your-tts-host
+/settts https://your-tts-host my-MM-NilarNeural +10%
+/settts clear
+```
 
 Before speaking, emoji, section labels (`🎬 ခေါင်းစဉ်:`), bullets and markdown are removed
 and the text is cut at a `။` boundary.

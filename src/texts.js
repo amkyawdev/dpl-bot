@@ -186,3 +186,20 @@ export function resolverText(resolver) {
     "<code>/setresolver clear</code>",
   ].join("\n");
 }
+
+export function ttsEngineText(engine) {
+  return [
+    "<b>🔊 TTS Engine (နီလာ)</b>",
+    "",
+    `URL — <code>${engine.url || "မရှိ"}</code>`,
+    `Voice — <code>${engine.voice || "my-MM-NilarNeural"}</code>`,
+    `Rate — <code>${engine.rate || "+0%"}</code>`,
+    "",
+    "<b>သတ်မှတ်နည်း</b>",
+    "<code>/settts https://your-host</code>",
+    "<code>/settts https://your-host my-MM-NilarNeural</code>",
+    "<code>/settts clear</code>",
+    "",
+    "<i>Engine သည် POST /tts {text, voice, rate} လက်ခံပြီး audio/mpeg ပြန်ပေးရမည်။</i>",
+  ].join("\n");
+}

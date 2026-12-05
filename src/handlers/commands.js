@@ -1,7 +1,14 @@
 import { escapeHtml } from "../lib/text.js";
 import { sendMessage } from "../lib/telegram.js";
 import { isAdmin, readQuota } from "../lib/quota.js";
-import { getGlobalModel, getResolver, setGlobalModel, setResolver } from "../lib/settings.js";
+import {
+  getGlobalModel,
+  getResolver,
+  getTtsEngine,
+  setGlobalModel,
+  setResolver,
+  setTtsEngine,
+} from "../lib/settings.js";
 import {
   accountText,
   adminKeyboard,
@@ -11,6 +18,7 @@ import {
   modelAdminKeyboard,
   modelAdminText,
   resolverText,
+  ttsEngineText,
   startText,
 } from "../texts.js";
 
@@ -93,6 +101,33 @@ export async function handleCommand(env, msg, command) {
 
     const resolver = await getResolver(env);
     return sendMessage(env, chatId, resolverText(resolver), { reply_markup: menuKeyboard() });
+  }
+
+  if (command === "/settts") {
+    if (!isAdmin(env, userId)) {
+      return sendMessage(env, chatId, "⛔ ဒီ command ကို Admin သာ အသုံးပြုနိုင်သည်။", {
+        reply_markup: menuKeyboard(),
+      });
+    }
+
+    const parts = (msg.text || "").trim().split(/\s+/).slice(1);
+    if (parts[0] === "clear") {
+      await setTtsEngine(env, { url: "" });
+      return sendMessage(env, chatId, "✅ TTS engine ရှင်းပြီးပါပြီ။", { reply_markup: menuKeyboard() });
+    }
+    if (parts[0]) {
+      await setTtsEngine(env, {
+        url: parts[0],
+        voice: parts[1] || "my-MM-NilarNeural",
+        rate: parts[2] || "+0%",
+      });
+      return sendMessage(env, chatId, "✅ TTS engine သတ်မှတ်ပြီးပါပြီ။", {
+        reply_markup: menuKeyboard(),
+      });
+    }
+
+    const engine = await getTtsEngine(env);
+    return sendMessage(env, chatId, ttsEngineText(engine), { reply_markup: menuKeyboard() });
   }
 
   if (command === "/help") {
