@@ -61,7 +61,7 @@ async function runJob(env, msg, target, userId) {
   const model = await getGlobalModel(env);
   let status;
   try {
-    status = await sendMessage(env, chatId, "🔗 လင့်ခ် စစ်ဆေးနေသည်…");
+    status = await sendMessage(env, chatId, "🔗 I got your link.");
   } catch (err) {
     await refundQuota(env, userId);
     throw err;
