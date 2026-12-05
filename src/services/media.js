@@ -126,19 +126,28 @@ async function viaTikwm(target) {
   api.searchParams.set("url", target.url);
   api.searchParams.set("hd", "1");
 
-  const res = await fetch(api, { headers: { "user-agent": UA } });
-  if (!res.ok) throw new Error(`http ${res.status}`);
-
-  const data = await res.json();
-  if (data.code !== 0 || !data.data?.play) throw new Error(data.msg || "no play url");
-
-  return {
-    url: data.data.play,
-    title: data.data.title || null,
-    durationSec: data.data.duration || null,
-    kind: "video",
-    via: "tikwm",
-  };
+  let lastError = "no play url";
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const res = await fetch(api, { headers: { "user-agent": UA } });
+    if (!res.ok) {
+      lastError = `http ${res.status}`;
+    } else {
+      const data = await res.json();
+      if (data.code === 0 && data.data?.play) {
+        return {
+          url: data.data.play,
+          title: data.data.title || null,
+          durationSec: data.data.duration || null,
+          kind: "video",
+          via: "tikwm",
+        };
+      }
+      lastError = data.msg || "no play url";
+      if (!/free api limit/i.test(lastError)) break;
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  throw new Error(lastError);
 }
 
 async function viaPiped(resolver, target) {
