@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   dayKey,
+  isAdmin,
   readQuota,
   refundQuota,
   reserveQuota,
@@ -76,4 +77,26 @@ test("a new Myanmar day starts from zero", async () => {
   await reserveQuota(env, user, 3, before);
   const next = await readQuota(env, user, 3, after);
   assert.equal(next.used, 0);
+});
+
+test("isAdmin matches exact ids from a comma separated list", () => {
+  assert.equal(isAdmin({ ADMIN_ID: "7471069920" }, 7471069920), true);
+  assert.equal(isAdmin({ ADMIN_ID: "1, 7471069920 ,3" }, 7471069920), true);
+  assert.equal(isAdmin({ ADMIN_ID: "1,2" }, 3), false);
+  assert.equal(isAdmin({}, 1), false);
+});
+
+test("admin runs are never limited", async () => {
+  const adminEnv = { QUOTA: new FakeKV(), ADMIN_ID: "7471069920" };
+  const now = new Date("2026-12-05T03:00:00Z");
+
+  for (let i = 0; i < 10; i += 1) {
+    const res = await reserveQuota(adminEnv, 7471069920, 3, now);
+    assert.equal(res.allowed, true);
+    assert.equal(res.unlimited, true);
+    assert.equal(res.remaining, Infinity);
+  }
+
+  const quota = await readQuota(adminEnv, 7471069920, 3, now);
+  assert.equal(quota.unlimited, true);
 });

@@ -64,6 +64,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
           CHATANYWHERE_API_KEY: ${{ secrets.CHATANYWHERE_API_KEY }}
           COBALT_API_URL: ${{ secrets.COBALT_API_URL }}
           COBALT_API_KEY: ${{ secrets.COBALT_API_KEY }}
@@ -75,7 +76,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           names = [
-              "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "CHATANYWHERE_API_KEY",
+              "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "ADMIN_ID", "CHATANYWHERE_API_KEY",
               "COBALT_API_URL", "COBALT_API_KEY", "PIPED_API_URL",
               "AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION", "GOOGLE_TTS_API_KEY",
           ]

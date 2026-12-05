@@ -91,6 +91,7 @@ Repository secrets:
 | `KV_NAMESPACE_ID` | yes | Output of `wrangler kv namespace create QUOTA` |
 | `TELEGRAM_BOT_TOKEN` | yes | From BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | yes | Long random string, also sent as `secret_token` |
+| `ADMIN_ID` | no | User id(s) that bypass the 3/day limit |
 | `CHATANYWHERE_API_KEY` | yes | Recap model key |
 | `COBALT_API_URL`, `COBALT_API_KEY`, `PIPED_API_URL` | optional | YouTube resolution |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `GOOGLE_TTS_API_KEY` | optional | Alternative voices |
@@ -104,6 +105,7 @@ The KV namespace must exist before the workflow runs; the token can only bind an
 | `CHATANYWHERE_BASE_URL` | `https://api.chatanywhere.tech/v1` | OpenAI-compatible base URL |
 | `DEFAULT_MODEL` | `gpt-5.4-mini` | Model for new users |
 | `DAILY_LIMIT` | `3` | Runs per user per Myanmar day |
+| `ADMIN_ID` | — | Telegram user id(s) with no limit (comma separated) |
 | `TRANSCRIBE_PROVIDER` | `auto` | `auto`, `workers-ai`, or `chatanywhere` |
 | `WHISPER_MODEL` | `@cf/openai/whisper-large-v3-turbo` | Workers AI model |
 | `CHATANYWHERE_WHISPER_MODEL` | `whisper-1` | Fallback STT model |

@@ -36,6 +36,17 @@ test("account text reports usage and reset clock", () => {
   assert.match(text, /ကျန်ရှိ — <b>1<\/b>/);
 });
 
+test("account text shows unlimited for admins", () => {
+  const text = accountText({ userId: 1, used: 0, limit: 3, model: DEFAULT_MODEL, resetsIn: 3600, unlimited: true });
+  assert.match(text, /အကန့်အသတ်မရှိ/);
+  assert.doesNotMatch(text, /0 \/ 3/);
+});
+
+test("recap footer shows infinity for admins", () => {
+  const footer = recapFooter({ model: DEFAULT_MODEL, platform: "tiktok", duration: null, remaining: Infinity, limit: 3 });
+  assert.match(footer, /♾️/);
+});
+
 test("recap footer carries model, platform and remaining quota", () => {
   const footer = recapFooter({ model: DEFAULT_MODEL, platform: "youtube", duration: "3:20", remaining: 1, limit: 3 });
   assert.match(footer, /GPT-5\.4 mini/);

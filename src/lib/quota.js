@@ -23,21 +23,35 @@ export function quotaKey(userId, day) {
   return `q:${userId}:${day}`;
 }
 
+export function isAdmin(env, userId) {
+  const ids = String(env.ADMIN_ID || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return ids.includes(String(userId));
+}
+
 export async function readQuota(env, userId, limit, now = new Date()) {
   const day = dayKey(now);
   const record = await env.QUOTA.get(quotaKey(userId, day), "json");
   const used = record?.used ?? 0;
+  const resetsIn = secondsUntilReset(now);
+
+  if (isAdmin(env, userId)) {
+    return { day, used, limit, remaining: Infinity, resetsIn, unlimited: true };
+  }
   return {
     day,
     used,
     limit,
     remaining: Math.max(0, limit - used),
-    resetsIn: secondsUntilReset(now),
+    resetsIn,
   };
 }
 
 export async function reserveQuota(env, userId, limit, now = new Date()) {
   const quota = await readQuota(env, userId, limit, now);
+  if (quota.unlimited) return { ...quota, allowed: true };
   if (quota.used >= limit) return { ...quota, allowed: false };
 
   const used = quota.used + 1;
@@ -50,6 +64,7 @@ export async function reserveQuota(env, userId, limit, now = new Date()) {
 }
 
 export async function refundQuota(env, userId, now = new Date()) {
+  if (isAdmin(env, userId)) return;
   const quota = await readQuota(env, userId, 0, now);
   if (quota.used <= 0) return;
   await env.QUOTA.put(

@@ -47,7 +47,14 @@ export async function handleCallback(env, cb) {
       env,
       chatId,
       messageId,
-      accountText({ userId, used: quota.used, limit, model, resetsIn: quota.resetsIn }),
+      accountText({
+        userId,
+        used: quota.used,
+        limit,
+        model,
+        resetsIn: quota.resetsIn,
+        unlimited: Boolean(quota.unlimited),
+      }),
       { reply_markup: menuKeyboard() },
     );
     return;

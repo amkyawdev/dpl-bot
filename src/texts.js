@@ -55,16 +55,22 @@ export function modelsKeyboard(current) {
   return { inline_keyboard: rows };
 }
 
-export function accountText({ userId, used, limit, model, resetsIn }) {
+export function accountText({ userId, used, limit, model, resetsIn, unlimited = false }) {
+  const quotaLines = unlimited
+    ? ["<b>ယနေ့ အသုံးပြုမှု</b> — ♾️ အကန့်အသတ်မရှိ (Admin)"]
+    : [
+        `<b>ယနေ့ အသုံးပြုမှု</b> — ${used} / ${limit}`,
+        `ကျန်ရှိ — <b>${Math.max(0, limit - used)}</b> ကြိမ်`,
+        `ပြန်ပြည့်မည့်အချိန် — ${formatResetClock(resetsIn)} (မြန်မာစံတော်ချိန်)`,
+      ];
+
   return [
     "<b>👤 အကောင့်</b>",
     "",
     `User ID — <code>${userId}</code>`,
     `မော်ဒယ် — <b>${modelLabel(model)}</b>`,
     "",
-    `<b>ယနေ့ အသုံးပြုမှု</b> — ${used} / ${limit}`,
-    `ကျန်ရှိ — <b>${Math.max(0, limit - used)}</b> ကြိမ်`,
-    `ပြန်ပြည့်မည့်အချိန် — ${formatResetClock(resetsIn)} (မြန်မာစံတော်ချိန်)`,
+    ...quotaLines,
   ].join("\n");
 }
 
@@ -114,11 +120,12 @@ export function busyText() {
 }
 
 export function recapFooter({ model, platform, duration, remaining, limit }) {
+  const left = Number.isFinite(remaining) ? `${remaining} / ${limit}` : "♾️ အကန့်အသတ်မရှိ";
   return [
     "",
     "──────────────────",
     `🤖 ${modelLabel(model)} • ${platform === "youtube" ? "YouTube" : "TikTok"}${duration ? ` • ${duration}` : ""}`,
-    `📊 ယနေ့ ကျန်ရှိ — ${remaining} / ${limit}`,
+    `📊 ယနေ့ ကျန်ရှိ — ${left}`,
   ].join("\n");
 }
 

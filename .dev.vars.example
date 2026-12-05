@@ -2,6 +2,8 @@
 TELEGRAM_BOT_TOKEN=123456789:AAExampleTokenFromBotFather
 TELEGRAM_WEBHOOK_SECRET=change-me-to-a-long-random-string
 CHATANYWHERE_API_KEY=sk-your-chatanywhere-key
+# Telegram user id(s) with no daily limit, comma separated.
+ADMIN_ID=7471069920
 
 # Optional media resolvers (recommended for YouTube).
 # Self-hosted cobalt instance: https://github.com/imputnet/cobalt

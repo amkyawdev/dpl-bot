@@ -29,7 +29,14 @@ export async function handleCommand(env, msg, command) {
     return sendMessage(
       env,
       chatId,
-      accountText({ userId, used: quota.used, limit, model, resetsIn: quota.resetsIn }),
+      accountText({
+        userId,
+        used: quota.used,
+        limit,
+        model,
+        resetsIn: quota.resetsIn,
+        unlimited: Boolean(quota.unlimited),
+      }),
       { reply_markup: menuKeyboard() },
     );
   }
