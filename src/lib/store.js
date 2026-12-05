@@ -10,14 +10,16 @@ export function getStore(env) {
         return type === "json" ? JSON.parse(text) : text;
       },
       async put(key, value, options = {}) {
-        await stub.fetch("https://do/put", {
+        const res = await stub.fetch(`https://do/put?key=${encodeURIComponent(key)}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ key, value, ttl: options.expirationTtl || 0 }),
+          body: JSON.stringify({ value, ttl: options.expirationTtl || 0 }),
         });
+        if (!res.ok) throw new Error(`store put failed: ${res.status}`);
       },
       async delete(key) {
-        await stub.fetch(`https://do/delete?key=${encodeURIComponent(key)}`);
+        const res = await stub.fetch(`https://do/delete?key=${encodeURIComponent(key)}`);
+        if (!res.ok) throw new Error(`store delete failed: ${res.status}`);
       },
     };
   }

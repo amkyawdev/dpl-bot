@@ -142,6 +142,8 @@ async function runJob(env, msg, target, userId) {
     } else if (voice?.note) {
       await sendMessage(env, chatId, voice.note);
     }
+
+    console.log("job done", JSON.stringify({ user: userId, model, via: media.via }));
   } catch (err) {
     await refundQuota(env, userId);
     await progress.stop(`❌ ${escapeHtml(toUserMessage(err))}`);
