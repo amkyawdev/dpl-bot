@@ -21,9 +21,10 @@ MAX_UPLOAD_MB = "24"
 TTS_ENABLED = "true"
 TTS_PROVIDER = "auto"
 TTS_WORKER_URL = "https://tts.burme.workers.dev"
-TTS_WORKER_ENGINE = "edge"
+TTS_WORKER_ENGINE = "hf"
 TTS_VOICE = "my-MM-NilarNeural"
 TTS_MAX_CHARS = "3000"
+HF_TTS_URL = "https://usoemoe53-myanmar-tts.hf.space"
 TTS_AS = "audio"
 
 [ai]

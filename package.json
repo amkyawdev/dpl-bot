@@ -13,5 +13,9 @@
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "lamejs": "^1.2.1"
   }
 }

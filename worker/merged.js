@@ -1,5 +1,7 @@
 import bot from "../src/index.js";
 import { synthesizeNilar } from "./nilar.js";
+import { synthesizeHf } from "./hf-tts.js";
+import { wavToMp3 } from "./wav.js";
 import ttsWorker from "./tts.js";
 
 export { QuotaDO } from "./quota-do.js";
@@ -24,6 +26,19 @@ export default {
       const copy = request.clone();
       let body = null;
       try { body = await copy.json(); } catch {}
+      if (body && body.engine === "hf") {
+        try {
+          const result = await synthesizeHf(env.HF_TTS_URL, String(body.text || ""), env.HF_TOKEN);
+          const isWav = /wav/i.test(result.contentType) || (result.bytes[0] === 0x52 && result.bytes[1] === 0x49);
+          const audio = isWav ? wavToMp3(result.bytes) : result.bytes;
+          return new Response(audio, {
+            headers: { ...CORS, "content-type": "audio/mpeg", "x-tts-engine": "hf" },
+          });
+        } catch (err) {
+          return new Response(`hf tts failed: ${err?.message || err}`, { status: 502, headers: CORS });
+        }
+      }
+
       if (body && body.engine === "nilar") {
         try {
           const audio = await Promise.race([

@@ -73,13 +73,14 @@ jobs:
           AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
           AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python3 - <<'PY'
           import json, os
           names = [
               "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "ADMIN_ID", "CHATANYWHERE_API_KEY",
               "COBALT_API_URL", "COBALT_API_KEY", "PIPED_API_URL",
-              "AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION", "GOOGLE_TTS_API_KEY",
+              "AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION", "GOOGLE_TTS_API_KEY", "HF_TOKEN",
           ]
           data = {n: os.environ[n] for n in names if os.environ.get(n)}
           with open("secrets.json", "w") as fh:
