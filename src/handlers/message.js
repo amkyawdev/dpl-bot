@@ -1,0 +1,178 @@
+import { escapeHtml, formatDuration, safeFilename } from "../lib/text.js";
+import { toUserMessage } from "../lib/errors.js";
+import { sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
+import { acquireLock, getModel, releaseLock } from "../lib/user.js";
+import { refundQuota, reserveQuota } from "../lib/quota.js";
+import { extractUrl, parseTarget } from "../lib/urls.js";
+import { Progress } from "../lib/progress.js";
+import { busyText, limitText, menuKeyboard, recapFooter } from "../texts.js";
+import { downloadMedia, isVideo, resolveMedia } from "../services/media.js";
+import { transcribe } from "../services/transcribe.js";
+import { buildRecap } from "../services/recap.js";
+import { pickTtsProvider, synthesize } from "../services/tts.js";
+
+export async function handleMessage(env, msg) {
+  const chatId = msg.chat.id;
+  const userId = msg.from?.id;
+  if (!msg.text || !userId) return;
+
+  const url = extractUrl(msg.text);
+  if (!url) {
+    await sendMessage(env, chatId, "🔗 TikTok သို့မဟုတ် YouTube လင့်ခ် ပို့ပါ။\n/help — အသုံးပြုနည်း");
+    return;
+  }
+
+  const target = parseTarget(url);
+  if (!target) {
+    await sendMessage(env, chatId, "❌ ဒီလင့်ခ်ကို မထောက်ပံ့ပါ။ TikTok နှင့် YouTube သာ ရပါသည်။");
+    return;
+  }
+
+  if (!(await acquireLock(env, userId))) {
+    await sendMessage(env, chatId, busyText());
+    return;
+  }
+
+  try {
+    await runJob(env, msg, target, userId);
+  } finally {
+    await releaseLock(env, userId);
+  }
+}
+
+async function runJob(env, msg, target, userId) {
+  const chatId = msg.chat.id;
+  const limit = Number(env.DAILY_LIMIT || 3);
+
+  const reserved = await reserveQuota(env, userId, limit);
+  if (!reserved.allowed) {
+    await sendMessage(env, chatId, limitText(limit, reserved.resetsIn), { reply_markup: menuKeyboard() });
+    return;
+  }
+
+  const model = await getModel(env, userId);
+  let status;
+  try {
+    status = await sendMessage(env, chatId, "🔗 လင့်ခ် စစ်ဆေးနေသည်…");
+  } catch (err) {
+    await refundQuota(env, userId);
+    throw err;
+  }
+  const progress = new Progress(env, chatId, status.message_id);
+  progress.start();
+
+  try {
+    progress.setPhase("resolve");
+    const media = await resolveMedia(env, target);
+
+    progress.setPhase("download");
+    const file = await downloadMedia(env, media.url);
+
+    progress.setPhase("transcribe");
+    const stt = await transcribe(env, file.bytes, file.contentType);
+
+    progress.setPhase("recap");
+    const recapPromise = buildRecap(env, {
+      transcript: stt.text,
+      title: media.title,
+      durationSec: media.durationSec ?? stt.durationSec,
+      model,
+    });
+    const filePromise = maybeSendFile(env, chatId, {
+      bytes: file.bytes,
+      contentType: file.contentType,
+      title: media.title,
+      platform: target.platform,
+    });
+
+    const recap = await recapPromise;
+    const fileOutcome = await filePromise;
+    progress.setPhase("voice");
+    const voice = await maybeSynthesizeVoice(env, recap);
+
+    progress.setPhase("finish");
+    const durationSec = media.durationSec ?? stt.durationSec;
+    const footer = recapFooter({
+      model,
+      platform: target.platform,
+      duration: durationSec ? formatDuration(durationSec) : null,
+      remaining: reserved.remaining,
+      limit,
+    });
+    const note = fileOutcome?.note ? `\n\n${fileOutcome.note}` : "";
+    const chunks = splitForTelegram(`${escapeHtml(recap)}${footer}${note}`, 4000);
+
+    await progress.stop(chunks[0]);
+    for (const chunk of chunks.slice(1)) {
+      await sendMessage(env, chatId, chunk);
+    }
+
+    if (voice?.bytes) {
+      const caption = `🔊 ${voice.voiceLabel} • မြန်မာ Recap`;
+      const asVoice = String(env.TTS_AS || "audio").toLowerCase() === "voice";
+      try {
+        if (asVoice) {
+          await sendVoiceFile(env, chatId, {
+            bytes: voice.bytes,
+            contentType: voice.contentType,
+            caption,
+          });
+        } else {
+          await sendMediaFile(env, chatId, {
+            bytes: voice.bytes,
+            contentType: voice.contentType,
+            filename: "Myanmar-Recap.mp3",
+            kind: "audio",
+            title: "မြန်မာ Recap",
+            performer: voice.voiceLabel,
+            caption,
+          });
+        }
+      } catch (err) {
+        console.error("send voice failed:", err?.description || err?.message);
+        await sendMessage(env, chatId, "⚠️ အသံ ပို့၍ မရပါ။ Recap ကို ဆက်ဖတ်နိုင်ပါသည်။");
+      }
+    } else if (voice?.note) {
+      await sendMessage(env, chatId, voice.note);
+    }
+  } catch (err) {
+    await refundQuota(env, userId);
+    await progress.stop(`❌ ${escapeHtml(toUserMessage(err))}`);
+  }
+}
+
+async function maybeSynthesizeVoice(env, recap) {
+  if (String(env.TTS_ENABLED ?? "true").toLowerCase() === "false") return null;
+  if (pickTtsProvider(env) === "none") return null;
+
+  try {
+    return await synthesize(env, recap);
+  } catch (err) {
+    console.error("tts failed:", err?.message || err);
+    return { note: "⚠️ အသံ ထုတ်လုပ်၍ မရပါ။ Recap ကို ဆက်ဖတ်နိုင်ပါသည်။" };
+  }
+}
+
+async function maybeSendFile(env, chatId, { bytes, contentType, title, platform }) {
+  if (String(env.SEND_MEDIA ?? "true").toLowerCase() === "false") return null;
+
+  const sizeMb = bytes.byteLength / (1024 * 1024);
+  const maxMb = Number(env.MAX_UPLOAD_MB || 35);
+  if (sizeMb > maxMb) {
+    return { note: `⚠️ ဖိုင် ${sizeMb.toFixed(1)} MB ဖြစ်၍ Telegram သို့ မပို့နိုင်ပါ (${maxMb} MB အထိ)။` };
+  }
+
+  const kind = isVideo({ contentType, url: "" }) ? "video" : "audio";
+  const filename = safeFilename(title || platform, kind, contentType);
+  const caption = kind === "video"
+    ? "📥 TikTok ဗီဒီယို (no watermark)"
+    : platform === "youtube" ? "📥 YouTube အသံဖိုင်" : "📥 အသံဖိုင်";
+
+  try {
+    await sendMediaFile(env, chatId, { bytes, contentType, filename, kind, caption });
+    return { sent: true };
+  } catch (err) {
+    console.error("send media failed:", err?.description || err?.message);
+    return { note: "⚠️ ဖိုင် ပို့၍ မရပါ။ Recap ကို ဆက်ဖတ်နိုင်ပါသည်။" };
+  }
+}

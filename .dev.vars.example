@@ -1,0 +1,17 @@
+# Copy to .dev.vars for `wrangler dev`, or set each with `wrangler secret put`.
+TELEGRAM_BOT_TOKEN=123456789:AAExampleTokenFromBotFather
+TELEGRAM_WEBHOOK_SECRET=change-me-to-a-long-random-string
+CHATANYWHERE_API_KEY=sk-your-chatanywhere-key
+
+# Optional media resolvers (recommended for YouTube).
+# Self-hosted cobalt instance: https://github.com/imputnet/cobalt
+COBALT_API_URL=
+COBALT_API_KEY=
+# Optional Piped/Invidious style API used when cobalt is not configured.
+PIPED_API_URL=
+
+# Myanmar voice (TTS). Azure gives the "Nilar" voice (my-MM-NilarNeural).
+AZURE_SPEECH_KEY=
+AZURE_SPEECH_REGION=southeastasia
+# Or Google Cloud TTS (my-MM-Standard-A) — used when Azure is absent.
+GOOGLE_TTS_API_KEY=

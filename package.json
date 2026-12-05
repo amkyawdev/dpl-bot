@@ -1,0 +1,17 @@
+{
+  "name": "tg-recap-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram bot on Cloudflare Workers: TikTok/YouTube download -> Whisper -> Myanmar recap via chatanywhere.tech",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test",
+    "webhook:set": "bash scripts/set-webhook.sh",
+    "webhook:delete": "bash scripts/delete-webhook.sh"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
