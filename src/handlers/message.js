@@ -2,7 +2,7 @@ import { escapeHtml, formatDuration, safeFilename } from "../lib/text.js";
 import { toUserMessage } from "../lib/errors.js";
 import { sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
 import { acquireLock, releaseLock } from "../lib/user.js";
-import { getGlobalModel } from "../lib/settings.js";
+import { getGlobalModel, getResolver } from "../lib/settings.js";
 import { refundQuota, reserveQuota } from "../lib/quota.js";
 import { extractUrl, parseTarget } from "../lib/urls.js";
 import { Progress } from "../lib/progress.js";
@@ -29,7 +29,8 @@ export async function handleMessage(env, msg) {
     return;
   }
 
-  if (target.platform === "youtube" && !env.COBALT_API_URL && !env.PIPED_API_URL) {
+  const resolver = await getResolver(env);
+  if (target.platform === "youtube" && !resolver.cobaltUrl && !resolver.pipedUrl) {
     await sendMessage(env, chatId, youtubeUnsupportedText(), { reply_markup: menuKeyboard() });
     return;
   }

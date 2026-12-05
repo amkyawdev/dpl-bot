@@ -17,6 +17,7 @@ so no second Worker is needed:
 
 - `/start`, `/account`, `/admin`, `/help` with inline keyboards
 - `/model` — **admin only**; switches the global recap model (buttons or `/model <id>`)
+- `/setresolver` — **admin only**; points the bot at a cobalt/Piped resolver at runtime
 - Example TikTok and YouTube links are shown in `/start` and `/help`
 - Animated progress message (spinner + bar + elapsed time)
 - 3 runs/day/user in Asia/Yangon, refunded when a run fails
@@ -126,13 +127,22 @@ and the text is cut at a `။` boundary.
 
 | Resolver | Platforms | Notes |
 | --- | --- | --- |
-| cobalt (`COBALT_API_URL`) | TikTok + YouTube | Self-hosted cobalt; TikTok `auto`, YouTube `audio` |
-| tikwm (built in) | TikTok | No key; no-watermark MP4 |
-| Piped (`PIPED_API_URL`) | YouTube | Audio only |
+| cobalt (`COBALT_API_URL`) | TikTok + YouTube | Self-hosted cobalt with an API key; the only reliable option |
+| tikwm (built in) | TikTok | No key, but the free API is limited to 10,000 requests/day **per IP**, and Cloudflare shares its egress IPs |
+| Piped (`PIPED_API_URL`) | YouTube | Audio only; most public instances are down |
 
-YouTube needs cobalt or Piped: Worker IPs are frequently blocked by YouTube itself. When
-neither is configured, a YouTube link gets an explanatory notice (and no quota is used)
-instead of a generic failure; TikTok works out of the box.
+Public cobalt instances now require a JWT/API key, so a resolver has to be self-hosted.
+Once you have one, set it from Telegram without redeploying:
+
+```text
+/setresolver https://cobalt.example.com YOUR_API_KEY
+/setresolver piped https://pipedapi.example.com
+/setresolver            # show current values
+/setresolver clear
+```
+
+Without a resolver, YouTube links get an explanatory notice (no quota used) and TikTok
+falls back to tikwm, which may report its daily limit.
 
 ## Known limits
 

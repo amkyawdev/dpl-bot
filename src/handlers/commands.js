@@ -1,7 +1,7 @@
 import { escapeHtml } from "../lib/text.js";
 import { sendMessage } from "../lib/telegram.js";
 import { isAdmin, readQuota } from "../lib/quota.js";
-import { getGlobalModel, setGlobalModel } from "../lib/settings.js";
+import { getGlobalModel, getResolver, setGlobalModel, setResolver } from "../lib/settings.js";
 import {
   accountText,
   adminKeyboard,
@@ -10,6 +10,7 @@ import {
   menuKeyboard,
   modelAdminKeyboard,
   modelAdminText,
+  resolverText,
   startText,
 } from "../texts.js";
 
@@ -63,6 +64,35 @@ export async function handleCommand(env, msg, command) {
     return sendMessage(env, chatId, modelAdminText(current), {
       reply_markup: modelAdminKeyboard(current),
     });
+  }
+
+  if (command === "/setresolver") {
+    if (!isAdmin(env, userId)) {
+      return sendMessage(env, chatId, "⛔ ဒီ command ကို Admin သာ အသုံးပြုနိုင်သည်။", {
+        reply_markup: menuKeyboard(),
+      });
+    }
+
+    const parts = (msg.text || "").trim().split(/\s+/).slice(1);
+    if (parts[0] === "clear") {
+      await setResolver(env, { cobaltUrl: "", cobaltKey: "", pipedUrl: "" });
+      return sendMessage(env, chatId, "✅ Resolver ရှင်းပြီးပါပြီ။", { reply_markup: menuKeyboard() });
+    }
+    if (parts[0] === "piped" && parts[1]) {
+      await setResolver(env, { pipedUrl: parts[1] });
+      return sendMessage(env, chatId, "✅ Piped URL သတ်မှတ်ပြီးပါပြီ။", {
+        reply_markup: menuKeyboard(),
+      });
+    }
+    if (parts[0]) {
+      await setResolver(env, { cobaltUrl: parts[0], cobaltKey: parts[1] || "" });
+      return sendMessage(env, chatId, "✅ Cobalt resolver သတ်မှတ်ပြီးပါပြီ။", {
+        reply_markup: menuKeyboard(),
+      });
+    }
+
+    const resolver = await getResolver(env);
+    return sendMessage(env, chatId, resolverText(resolver), { reply_markup: menuKeyboard() });
   }
 
   if (command === "/help") {

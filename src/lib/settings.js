@@ -2,6 +2,7 @@ import { DEFAULT_MODEL, isKnownModel } from "../config.js";
 import { getStore } from "./store.js";
 
 const MODEL_KEY = "model:global";
+const RESOLVER_KEY = "resolver";
 
 export async function getGlobalModel(env) {
   const stored = await getStore(env).get(MODEL_KEY);
@@ -13,4 +14,27 @@ export async function setGlobalModel(env, model) {
   if (!isKnownModel(model)) return false;
   await getStore(env).put(MODEL_KEY, model);
   return true;
+}
+
+export async function getResolver(env) {
+  const stored = await getStore(env).get(RESOLVER_KEY, "json");
+  if (!stored) {
+    return {
+      cobaltUrl: env.COBALT_API_URL || "",
+      cobaltKey: env.COBALT_API_KEY || "",
+      pipedUrl: env.PIPED_API_URL || "",
+    };
+  }
+  return {
+    cobaltUrl: stored.cobaltUrl ?? "",
+    cobaltKey: stored.cobaltKey ?? "",
+    pipedUrl: stored.pipedUrl ?? "",
+  };
+}
+
+export async function setResolver(env, patch) {
+  const current = await getResolver(env);
+  const next = { ...current, ...patch };
+  await getStore(env).put(RESOLVER_KEY, JSON.stringify(next));
+  return next;
 }

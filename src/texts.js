@@ -170,3 +170,19 @@ export function youtubeUnsupportedText() {
     "အကူအညီ — Admin ကို ဆက်သွယ်ပါ။",
   ].join("\n");
 }
+
+export function resolverText(resolver) {
+  const mask = (v) => (v ? `${String(v).slice(0, 6)}…` : "မရှိ");
+  return [
+    "<b>🔧 Download Resolver</b>",
+    "",
+    `Cobalt URL — <code>${resolver.cobaltUrl || "မရှိ"}</code>`,
+    `Cobalt key — <code>${mask(resolver.cobaltKey)}</code>`,
+    `Piped URL — <code>${resolver.pipedUrl || "မရှိ"}</code>`,
+    "",
+    "<b>သတ်မှတ်နည်း</b>",
+    "<code>/setresolver https://cobalt.example.com KEY</code>",
+    "<code>/setresolver piped https://pipedapi.example.com</code>",
+    "<code>/setresolver clear</code>",
+  ].join("\n");
+}

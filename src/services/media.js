@@ -1,13 +1,15 @@
 import { UserError } from "../lib/errors.js";
+import { getResolver } from "../lib/settings.js";
 
 const UA = "Mozilla/5.0 (compatible; tg-recap-bot/1.0)";
 
 export async function resolveMedia(env, target) {
+  const resolver = await getResolver(env);
   const failures = [];
 
-  if (env.COBALT_API_URL) {
+  if (resolver.cobaltUrl) {
     try {
-      return await viaCobalt(env, target);
+      return await viaCobalt(resolver, target);
     } catch (err) {
       failures.push(`cobalt: ${err.message}`);
     }
@@ -18,29 +20,36 @@ export async function resolveMedia(env, target) {
       return await viaTikwm(target);
     } catch (err) {
       failures.push(`tikwm: ${err.message}`);
+      if (/free api limit/i.test(err.message)) {
+        throw new UserError(
+          "TikTok download service ၏ နေ့စဉ် အကြိမ်ရေ ပြည့်နေပါသည်။ ခဏနေမှ ပြန်ကြိုးစားပါ သို့မဟုတ် Admin ကို ဆက်သွယ်ပါ။",
+          "TIKTOK_LIMIT",
+        );
+      }
     }
   }
 
-  if (target.platform === "youtube" && env.PIPED_API_URL) {
+  if (target.platform === "youtube" && resolver.pipedUrl) {
     try {
-      return await viaPiped(env, target);
+      return await viaPiped(resolver, target);
     } catch (err) {
       failures.push(`piped: ${err.message}`);
     }
   }
 
   console.error("resolve failed:", failures.join(" | ") || "no resolver configured");
-  throw new UserError(
-    "ဗီဒီယို ရယူ၍ မရပါ။ လင့်ခ် မှန်/မမှန် စစ်ပြီး ခဏနေမှ ပြန်ကြိုးစားပါ။",
-    "RESOLVE_FAILED",
-  );
+
+  if (target.platform === "youtube") {
+    throw new UserError(
+      "YouTube ဒေါင်းလုဒ်အတွက် download service (cobalt/Piped) မရှိသေးပါ။ Admin ကို ဆက်သွယ်ပါ။",
+      "YOUTUBE_RESOLVER",
+    );
+  }
+  throw new UserError("ဗီဒီယို ရယူ၍ မရပါ။ ခဏနေမှ ပြန်ကြိုးစားပါ။", "RESOLVE_FAILED");
 }
 
 export async function downloadMedia(env, url) {
-  const res = await fetch(url, {
-    headers: { "user-agent": UA },
-    redirect: "follow",
-  });
+  const res = await fetch(url, { headers: { "user-agent": UA }, redirect: "follow" });
   if (!res.ok) {
     throw new UserError("မီဒီယာ ဒေါင်းလုဒ် မအောင်မြင်ပါ။ ခဏနေမှ ပြန်ကြိုးစားပါ။", "DOWNLOAD_FAILED");
   }
@@ -73,12 +82,12 @@ export function isVideo({ contentType, url }) {
   return /\.(mp4|mov|webm)(\?|$)/i.test(url || "");
 }
 
-async function viaCobalt(env, target) {
+async function viaCobalt(resolver, target) {
   const headers = { accept: "application/json", "content-type": "application/json" };
-  if (env.COBALT_API_KEY) headers.authorization = `Api-Key ${env.COBALT_API_KEY}`;
+  if (resolver.cobaltKey) headers.authorization = `Api-Key ${resolver.cobaltKey}`;
 
   const isTikTok = target.platform === "tiktok";
-  const res = await fetch(env.COBALT_API_URL, {
+  const res = await fetch(resolver.cobaltUrl, {
     method: "POST",
     headers,
     body: JSON.stringify({
@@ -124,8 +133,8 @@ async function viaTikwm(target) {
   };
 }
 
-async function viaPiped(env, target) {
-  const base = env.PIPED_API_URL.replace(/\/+$/, "");
+async function viaPiped(resolver, target) {
+  const base = resolver.pipedUrl.replace(/\/+$/, "");
   const res = await fetch(`${base}/streams/${target.id}`, { headers: { "user-agent": UA } });
   if (!res.ok) throw new Error(`http ${res.status}`);
 
