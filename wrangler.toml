@@ -17,9 +17,11 @@ MAX_CHUNKS = "4"
 SEND_MEDIA = "true"
 MAX_UPLOAD_MB = "24"
 
-# Myanmar voice (TTS). "auto" picks Azure > Google > chatanywhere by secrets.
+# Myanmar voice (TTS). "auto" picks worker > Azure > Google > chatanywhere.
 TTS_ENABLED = "true"
 TTS_PROVIDER = "auto"
+TTS_WORKER_URL = "https://tts.burme.workers.dev"
+TTS_WORKER_ENGINE = "edge"
 TTS_VOICE = "my-MM-NilarNeural"
 TTS_MAX_CHARS = "3000"
 TTS_AS = "audio"

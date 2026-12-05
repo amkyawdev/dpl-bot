@@ -23,6 +23,7 @@ export function recapToSpeech(text = "", maxChars = 3000) {
 export function pickTtsProvider(env) {
   const pref = String(env.TTS_PROVIDER || "auto").toLowerCase();
   if (pref !== "auto") return pref;
+  if (env.TTS_WORKER_URL) return "worker";
   if (env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) return "azure";
   if (env.GOOGLE_TTS_API_KEY) return "google";
   if (env.CHATANYWHERE_API_KEY) return "chatanywhere";
@@ -51,10 +52,37 @@ export async function synthesize(env, text) {
   if (!script) throw new UserError("အသံထွက်ရန် စာသား မရှိပါ။", "TTS_EMPTY");
 
   const provider = pickTtsProvider(env);
+  if (provider === "worker") return viaWorker(env, script);
   if (provider === "azure") return viaAzure(env, script);
   if (provider === "google") return viaGoogle(env, script);
   if (provider === "chatanywhere") return viaChatanywhere(env, script);
   throw new UserError("TTS ဝန်ဆောင်မှု မသတ်မှတ်ထားပါ။", "TTS_DISABLED");
+}
+
+async function viaWorker(env, script) {
+  const base = env.TTS_WORKER_URL.replace(/\/+$/, "");
+  const res = await fetch(`${base}/api/tts`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      text: script,
+      engine: env.TTS_WORKER_ENGINE || "edge",
+      speed: Number(env.TTS_SPEED || 1),
+    }),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error("tts worker error", res.status, detail.slice(0, 300));
+    throw new UserError("အသံ ထုတ်လုပ်မှု မအောင်မြင်ပါ။ (TTS Worker)", "TTS_FAILED");
+  }
+
+  return {
+    bytes: new Uint8Array(await res.arrayBuffer()),
+    contentType: res.headers.get("content-type") || "audio/mpeg",
+    voiceLabel: "မြန်မာသံ",
+    provider: "worker",
+  };
 }
 
 async function viaAzure(env, script) {

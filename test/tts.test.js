@@ -25,7 +25,12 @@ test("recapToSpeech cuts at a Myanmar sentence boundary", () => {
   assert.ok(out.endsWith("။"));
 });
 
-test("pickTtsProvider prefers azure, then google, then chatanywhere", () => {
+test("pickTtsProvider prefers the self-hosted worker, then azure, google, chatanywhere", () => {
+  assert.equal(pickTtsProvider({ TTS_WORKER_URL: "https://tts.example" }), "worker");
+  assert.equal(
+    pickTtsProvider({ TTS_WORKER_URL: "https://tts.example", AZURE_SPEECH_KEY: "k", AZURE_SPEECH_REGION: "s" }),
+    "worker",
+  );
   assert.equal(
     pickTtsProvider({ AZURE_SPEECH_KEY: "k", AZURE_SPEECH_REGION: "s", GOOGLE_TTS_API_KEY: "g" }),
     "azure",
@@ -34,7 +39,7 @@ test("pickTtsProvider prefers azure, then google, then chatanywhere", () => {
   assert.equal(pickTtsProvider({ CHATANYWHERE_API_KEY: "c" }), "chatanywhere");
   assert.equal(pickTtsProvider({}), "none");
   assert.equal(
-    pickTtsProvider({ TTS_PROVIDER: "google", AZURE_SPEECH_KEY: "k", AZURE_SPEECH_REGION: "s" }),
+    pickTtsProvider({ TTS_PROVIDER: "google", TTS_WORKER_URL: "https://tts.example" }),
     "google",
   );
 });

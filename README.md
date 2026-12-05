@@ -77,6 +77,26 @@ BOT_TOKEN=... WORKER_URL=https://tg-recap-bot.you.workers.dev WEBHOOK_SECRET=...
 Local development: copy `.dev.vars.example` to `.dev.vars`, run `npm run dev`, then expose the
 port with a tunnel and call `setWebhook` against that public URL.
 
+## Deploy with GitHub Actions
+
+`.github/workflows/deploy.yml` runs the tests, deploys the Worker, uploads its runtime secrets,
+and registers the Telegram webhook on every push to `main` (or from **Run workflow**).
+
+Repository secrets:
+
+| Secret | Required | Purpose |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | yes | Token with **Workers Scripts:Edit** (and **Workers KV Storage:Edit** if you create KV in CI) |
+| `CLOUDFLARE_ACCOUNT_ID` | yes | Account id |
+| `KV_NAMESPACE_ID` | yes | Output of `wrangler kv namespace create QUOTA` |
+| `TELEGRAM_BOT_TOKEN` | yes | From BotFather |
+| `TELEGRAM_WEBHOOK_SECRET` | yes | Long random string, also sent as `secret_token` |
+| `CHATANYWHERE_API_KEY` | yes | Recap model key |
+| `COBALT_API_URL`, `COBALT_API_KEY`, `PIPED_API_URL` | optional | YouTube resolution |
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `GOOGLE_TTS_API_KEY` | optional | Alternative voices |
+
+The KV namespace must exist before the workflow runs; the token can only bind an existing id.
+
 ## Configuration
 
 | Var | Default | Meaning |
@@ -94,7 +114,9 @@ port with a tunnel and call `setWebhook` against that public URL.
 | `SEND_MEDIA` | `true` | Send the downloaded file back |
 | `MAX_UPLOAD_MB` | `24` | Telegram upload cap (Bot API limit is 50 MB) |
 | `TTS_ENABLED` | `true` | Generate the Myanmar voice-over |
-| `TTS_PROVIDER` | `auto` | `auto`, `azure`, `google`, or `chatanywhere` |
+| `TTS_PROVIDER` | `auto` | `auto`, `worker`, `azure`, `google`, or `chatanywhere` |
+| `TTS_WORKER_URL` | `https://tts.burme.workers.dev` | Self-hosted Burmese TTS worker |
+| `TTS_WORKER_ENGINE` | `edge` | Worker engine (`edge` or `facebook`) |
 | `TTS_VOICE` | `my-MM-NilarNeural` | Azure voice (Nilar) |
 | `TTS_MAX_CHARS` | `3000` | Characters spoken before truncation |
 | `TTS_AS` | `audio` | `audio` sends a downloadable MP3, `voice` sends a voice note |
@@ -105,9 +127,14 @@ The recap is spoken automatically, in this order of preference:
 
 | Provider | Voice | Quality for Burmese |
 | --- | --- | --- |
-| **Azure Speech** | `my-MM-NilarNeural` (နီလာ) | Best — native Burmese neural voice |
+| **TTS worker** (`TTS_WORKER_URL`) | `my-MM` (Google Translate engine) | Good, free, no key — default |
+| Azure Speech | `my-MM-NilarNeural` (နီလာ) | Best — native Burmese neural voice |
 | Google Cloud TTS | `my-MM-Standard-A` | Good |
 | chatanywhere `tts-1` | `nova` | Weak — OpenAI voices are not trained on Burmese |
+
+The bundled default is the self-hosted worker at `https://tts.burme.workers.dev`
+(`POST /api/tts` with `{text, engine:"edge"}`), so the bot speaks Burmese with no TTS key at
+all. Set `TTS_WORKER_URL = ""` to fall back to Azure or Google.
 
 Only one key is needed. With none set, the bot silently skips the audio and still sends the
 recap. Before speaking, the text is cleaned: emoji, `🎬 ခေါင်းစဉ်:` style labels, bullets and
