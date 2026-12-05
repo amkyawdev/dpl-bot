@@ -5,7 +5,7 @@
 /** Default voice to use when none is specified */ export const DEFAULT_VOICE = "en-US-EmmaMultilingualNeural";
 /** Version string for Chromium browser emulation */ export const CHROMIUM_FULL_VERSION = "143.0.3650.75";
 /** Major version number extracted from the full Chromium version */ export const CHROMIUM_MAJOR_VERSION = CHROMIUM_FULL_VERSION.split(".")[0];
-/** Security token version for API authentication */ export const SEC_MS_GEC_VERSION = `1-${CHROMIUM_FULL_VERSION}`;
+/** Security token version for API authentication */ export const SEC_MS_GEC_VERSION = `2-${CHROMIUM_FULL_VERSION}`;
 /** Base HTTP headers for API requests, mimicking a real browser */ export const BASE_HEADERS = {
   "User-Agent": `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHROMIUM_MAJOR_VERSION}.0.0.0 Safari/537.36 Edg/${CHROMIUM_MAJOR_VERSION}.0.0.0`,
   "Accept-Encoding": "gzip, deflate, br, zstd",

@@ -1,4 +1,5 @@
 import { TRUSTED_CLIENT_TOKEN } from "./constants.js";
+import { hashSecMsGecV2 } from "../../../sec-ms-gec.js";
 import { SkewAdjustmentError } from "./exceptions.js";
 const WIN_EPOCH = 11644473600;
 const S_TO_NS = 1e9;
@@ -47,17 +48,9 @@ const S_TO_NS = 1e9;
     ticks += WIN_EPOCH;
     ticks -= ticks % 300;
     ticks *= S_TO_NS / 100;
-    const strToHash = `${ticks.toFixed(0)}${TRUSTED_CLIENT_TOKEN}`;
-    // Use Web Crypto API directly - available in both Node.js 16+ and browsers
-    if (!globalThis.crypto || !globalThis.crypto.subtle) {
-      throw new Error('Web Crypto API not available');
-    }
-    const encoder = new TextEncoder();
-    const data = encoder.encode(strToHash);
-    const hashBuffer = await globalThis.crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map((b)=>b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    return hashSecMsGecV2(`${ticks.toFixed(0)}${TRUSTED_CLIENT_TOKEN}`);
   }
+
   /**
    * Generates a random MUID (Machine Unique Identifier).
    * @returns Uppercase 32-character hex string

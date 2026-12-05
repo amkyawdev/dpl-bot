@@ -26,11 +26,10 @@ export default {
       try { body = await copy.json(); } catch {}
       if (body && body.engine === "nilar") {
         try {
-          const audio = await synthesizeNilar(
-            String(body.text || ""),
-            body.voice || "my-MM-NilarNeural",
-            body.rate || "+0%",
-          );
+          const audio = await Promise.race([
+            synthesizeNilar(String(body.text || ""), body.voice || "my-MM-NilarNeural", body.rate || "+0%"),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("edge tts timeout")), 20000)),
+          ]);
           if (!audio.length) return new Response("no audio", { status: 502, headers: CORS });
           return new Response(audio, {
             headers: { ...CORS, "content-type": "audio/mpeg", "x-tts-engine": "edge" },
