@@ -1,5 +1,5 @@
 import bot from "../src/index.js";
-import { synthesizeEdge } from "./edge.js";
+import { synthesizeNilar } from "./nilar.js";
 import ttsWorker from "./tts.js";
 
 export { QuotaDO } from "./quota-do.js";
@@ -26,7 +26,7 @@ export default {
       try { body = await copy.json(); } catch {}
       if (body && body.engine === "nilar") {
         try {
-          const audio = await synthesizeEdge(
+          const audio = await synthesizeNilar(
             String(body.text || ""),
             body.voice || "my-MM-NilarNeural",
             body.rate || "+0%",

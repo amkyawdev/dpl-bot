@@ -117,6 +117,7 @@ The recap is spoken automatically, in this order:
 | Provider | Voice | Notes |
 | --- | --- | --- |
 | **TTS engine** (`/settts`) | `my-MM-NilarNeural` | Your own `POST /tts {text, voice, rate}` service; free Nilar via edge-tts |
+| `engine:"nilar"` on the Worker | `my-MM-NilarNeural` | Uses the vendored `@edge-tts/universal`; Microsoft answers **403 to Cloudflare IPs**, so it only works off-Cloudflare |
 | TTS worker | `my-MM` | Default; free, no key |
 | Azure Speech | `my-MM-NilarNeural` (နီလာ) | Best quality, free tier 0.5M chars/month |
 | Google Cloud TTS | `my-MM-Standard-A` | Good |
