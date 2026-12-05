@@ -103,7 +103,7 @@ export function recapFooter({ model, platform, duration, remaining, limit }) {
   return [
     "",
     "──────────────────",
-    `🤖 ${modelLabel(model)} • ${platform === "youtube" ? "YouTube" : "TikTok"}${duration ? ` • ${duration}` : ""}`,
+    `🤖 ${modelLabel(model)} • ${platform === "youtube" ? "YouTube" : platform === "text" ? "Text" : "TikTok"}${duration ? ` • ${duration}` : ""}`,
     `📊 ယနေ့ ကျန်ရှိ — ${left}`,
   ].join("\n");
 }

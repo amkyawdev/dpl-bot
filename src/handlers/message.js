@@ -21,7 +21,20 @@ export async function handleMessage(env, msg) {
 
   const url = extractUrl(msg.text);
   if (!url) {
-    await sendMessage(env, chatId, "🔗 TikTok သို့မဟုတ် YouTube လင့်ခ် ပို့ပါ။\n/help — အသုံးပြုနည်း");
+    const text = msg.text.trim();
+    if (text.length >= 80) {
+      if (!(await acquireLock(env, userId))) {
+        await sendMessage(env, chatId, busyText());
+        return;
+      }
+      try {
+        await runTextJob(env, msg, text, userId);
+      } finally {
+        await releaseLock(env, userId);
+      }
+      return;
+    }
+    await sendMessage(env, chatId, "🔗 TikTok/YouTube လင့်ခ် ပို့ပါ။\n📝 သို့မဟုတ် ဗီဒီယိုထဲက စကားပြော စာသား (၈၀ လုံးအထက်) ပို့ပါ။");
     return;
   }
 
@@ -174,6 +187,79 @@ async function runJob(env, msg, target, userId) {
       : `❌ ${escapeHtml(toUserMessage(err))}`;
 
     await progress.stop(friendly);
+  }
+}
+
+
+async function runTextJob(env, msg, text, userId) {
+  const chatId = msg.chat.id;
+  const limit = Number(env.DAILY_LIMIT || 3);
+
+  const reserved = await reserveQuota(env, userId, limit);
+  if (!reserved.allowed) {
+    await sendMessage(env, chatId, limitText(limit, reserved.resetsIn), { reply_markup: menuKeyboard() });
+    return;
+  }
+
+  const model = await getGlobalModel(env);
+  let status;
+  try {
+    status = await sendMessage(env, chatId, "📝 I got your text.");
+  } catch (err) {
+    await refundQuota(env, userId);
+    throw err;
+  }
+
+  const progress = new Progress(env, chatId, status.message_id);
+  progress.start();
+
+  try {
+    progress.setPhase("recap");
+    const recap = await buildRecap(env, { transcript: text, title: null, durationSec: null, model });
+
+    progress.setPhase("srt");
+    const srt = buildSrt(recap, null);
+
+    progress.setPhase("tts");
+    const voice = await maybeSynthesizeVoice(env, recap);
+
+    progress.setPhase("mp3");
+    const footer = recapFooter({ model, platform: "text", duration: null, remaining: reserved.remaining, limit });
+    for (const chunk of splitForTelegram(`${escapeHtml(recap)}${footer}`, 4000)) {
+      await sendMessage(env, chatId, chunk);
+    }
+
+    if (srt) {
+      try {
+        await sendDocumentFile(env, chatId, {
+          bytes: new TextEncoder().encode(srt),
+          filename: "recap.srt",
+          caption: "📄 Recap subtitles",
+        });
+      } catch (err) {
+        console.error("send srt failed:", err?.description || err?.message);
+      }
+    }
+
+    if (voice?.bytes) {
+      await sendMediaFile(env, chatId, {
+        bytes: voice.bytes,
+        contentType: voice.contentType,
+        filename: "recap tts.mp3",
+        kind: "audio",
+        title: "recap tts",
+        performer: voice.voiceLabel,
+        caption: `🔊 ${voice.voiceLabel} • မြန်မာ Recap`,
+      });
+    } else if (voice?.note) {
+      await sendMessage(env, chatId, voice.note);
+    }
+
+    await progress.stop("✅ Finished processing.");
+  } catch (err) {
+    console.error("text job failed", err?.code || err?.name || "error", err?.message || String(err));
+    await refundQuota(env, userId);
+    await progress.stop(`❌ ${escapeHtml(toUserMessage(err))}`);
   }
 }
 

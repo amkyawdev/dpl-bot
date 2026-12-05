@@ -37,7 +37,8 @@ export function buildSrt(text, durationSec) {
 }
 
 export function srtFileName(title) {
-  const base = String(title || "movie")
+  if (!title) return "recap.srt";
+  const base = String(title)
     .normalize("NFKC")
     .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")

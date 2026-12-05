@@ -20,5 +20,5 @@ test("buildSrt estimates a duration when none is provided", () => {
 
 test("srtFileName uses the movie name", () => {
   assert.equal(srtFileName("My Movie"), "My Movie recap.srt");
-  assert.equal(srtFileName(""), "movie recap.srt");
+  assert.equal(srtFileName(""), "recap.srt");
 });
