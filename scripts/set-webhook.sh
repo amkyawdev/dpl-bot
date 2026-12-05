@@ -2,7 +2,7 @@
 set -euo pipefail
 
 : "${BOT_TOKEN:?set BOT_TOKEN (from BotFather)}"
-: "${WORKER_URL:?set WORKER_URL, e.g. https://tg-recap-bot.you.workers.dev}"
+: "${WORKER_URL:?set WORKER_URL, e.g. https://tts.burme.workers.dev}"
 : "${WEBHOOK_SECRET:?set WEBHOOK_SECRET (long random string)}"
 
 BASE="https://api.telegram.org/bot${BOT_TOKEN}"
@@ -16,8 +16,8 @@ curl -sS -X POST "${BASE}/setMyCommands" \
   -H 'content-type: application/json' \
   -d '{"commands":[
     {"command":"start","description":"ပင်မ menu"},
-    {"command":"models","description":"မော်ဒယ် ရွေးချယ်ရန်"},
     {"command":"account","description":"ယနေ့ အသုံးပြုမှု"},
+    {"command":"admin","description":"Admin ဆက်သွယ်ရန်"},
     {"command":"help","description":"အကူအညီ"}
   ]}'
 echo

@@ -15,8 +15,8 @@ so no second Worker is needed:
 
 ## Features
 
-- `/start`, `/models`, `/account`, `/help` with inline keyboards
-- 8 selectable models from chatanywhere's free-key group
+- `/start`, `/account`, `/admin`, `/help` with inline keyboards
+- One fixed model (`DEFAULT_MODEL`), no model picker — the menu links to the admin instead
 - Animated progress message (spinner + bar + elapsed time)
 - 3 runs/day/user in Asia/Yangon, refunded when a run fails
 - `ADMIN_ID` users bypass the limit (♾️ in `/account`)

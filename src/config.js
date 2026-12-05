@@ -11,6 +11,8 @@ export const MODELS = [
 
 export const DEFAULT_MODEL = "gpt-5.4-mini";
 
+export const ADMIN_URL = "https://t.me/amkyawdev";
+
 export const MODEL_IDS = new Set(MODELS.map((m) => m.id));
 
 export function isKnownModel(id) {

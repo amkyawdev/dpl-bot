@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_MODEL, MODELS, isKnownModel, modelLabel } from "../src/config.js";
-import { accountText, modelsKeyboard, modelsText, recapFooter } from "../src/texts.js";
+import { ADMIN_URL, DEFAULT_MODEL, MODELS, isKnownModel, modelLabel } from "../src/config.js";
+import { accountText, helpText, menuKeyboard, recapFooter, startText } from "../src/texts.js";
 
 test("default model is part of the catalog", () => {
   assert.ok(isKnownModel(DEFAULT_MODEL));
@@ -19,25 +19,34 @@ test("unknown models are rejected", () => {
   assert.equal(modelLabel("gpt-9-ultra"), "gpt-9-ultra");
 });
 
-test("models keyboard marks the current model and fits two per row", () => {
-  const keyboard = modelsKeyboard(DEFAULT_MODEL);
-  const flat = keyboard.inline_keyboard.flat();
-  assert.ok(flat.some((b) => b.text.startsWith("✅")));
-  assert.ok(flat.every((b) => b.callback_data.length <= 64));
+test("menu offers account, help and an admin link", () => {
+  const buttons = menuKeyboard().inline_keyboard.flat();
+  assert.ok(buttons.some((b) => b.callback_data === "menu:account"));
+  assert.ok(buttons.some((b) => b.callback_data === "menu:help"));
+  assert.equal(buttons.find((b) => b.url).url, ADMIN_URL);
+  assert.ok(!buttons.some((b) => b.callback_data === "menu:models"));
 });
 
-test("models text names the current model", () => {
-  assert.match(modelsText(DEFAULT_MODEL), /GPT-5\.4 mini/);
+test("start text points to the admin instead of model selection", () => {
+  const text = startText(3);
+  assert.match(text, /Admin ဆက်သွယ်ရန်/);
+  assert.doesNotMatch(text, /မော်ဒယ်/);
+});
+
+test("help lists /admin and no /models", () => {
+  const text = helpText(3);
+  assert.match(text, /\/admin/);
+  assert.doesNotMatch(text, /\/models/);
 });
 
 test("account text reports usage and reset clock", () => {
-  const text = accountText({ userId: 1, used: 2, limit: 3, model: DEFAULT_MODEL, resetsIn: 3600 });
+  const text = accountText({ userId: 1, used: 2, limit: 3, resetsIn: 3600 });
   assert.match(text, /2 \/ 3/);
   assert.match(text, /ကျန်ရှိ — <b>1<\/b>/);
 });
 
 test("account text shows unlimited for admins", () => {
-  const text = accountText({ userId: 1, used: 0, limit: 3, model: DEFAULT_MODEL, resetsIn: 3600, unlimited: true });
+  const text = accountText({ userId: 1, used: 0, limit: 3, resetsIn: 3600, unlimited: true });
   assert.match(text, /အကန့်အသတ်မရှိ/);
   assert.doesNotMatch(text, /0 \/ 3/);
 });

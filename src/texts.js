@@ -1,4 +1,4 @@
-import { MODELS, modelLabel } from "./config.js";
+import { ADMIN_URL, modelLabel } from "./config.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -15,7 +15,7 @@ export function startText(limit) {
     "TikTok သို့မဟုတ် YouTube လင့်ခ် ပို့ပါ —",
     "📥 ဗီဒီယို/အသံ ဖိုင် ပြန်ပို့ပေးမည်",
     "📝 မြန်မာဘာသာ Recap ရေးပေးမည်",
-    "🔊 မြန်မာသံ နီလာ အသံဖြင့် ဖတ်ပေးမည်",
+    "🔊 မြန်မာသံ အသံဖြင့် ဖတ်ပေးမည်",
     "",
     "<b>ဘယ်လိုသုံးမလဲ</b>",
     "1️⃣ ဗီဒီယို လင့်ခ် ကူးယူပါ",
@@ -24,38 +24,11 @@ export function startText(limit) {
     "",
     `<b>ကန့်သတ်ချက်</b> — တစ်နေ့ ${limit} ကြိမ် (မြန်မာစံတော်ချိန် သန်းခေါင်တွင် ပြန်ပြည့်)`,
     "",
-    "အောက်က ခလုတ်များဖြင့် မော်ဒယ် ရွေးနိုင်သည်။",
+    "အကူအညီ လိုပါက <b>Admin ဆက်သွယ်ရန်</b> ခလုတ်ကို နှိပ်ပါ။",
   ].join("\n");
 }
 
-export function modelsText(current) {
-  const lines = [
-    "<b>🤖 မော်ဒယ် ရွေးချယ်မှု</b>",
-    "",
-    `လက်ရှိ — <b>${modelLabel(current)}</b>`,
-    "",
-    "ခလုတ်တစ်ခု နှိပ်ပြီး ပြောင်းနိုင်သည်။",
-    "",
-    "<i>အားလုံးသည် chatanywhere.tech အခမဲ့ Key အုပ်စုတွင် ပါဝင်သော မော်ဒယ်များ ဖြစ်သည်။</i>",
-  ];
-  return lines.join("\n");
-}
-
-export function modelsKeyboard(current) {
-  const rows = [];
-  for (let i = 0; i < MODELS.length; i += 2) {
-    rows.push(
-      MODELS.slice(i, i + 2).map((m) => ({
-        text: `${m.id === current ? "✅ " : ""}${m.label}`,
-        callback_data: `model:${m.id}`,
-      })),
-    );
-  }
-  rows.push([{ text: "⬅️ ပင်မ Menu", callback_data: "menu:start" }]);
-  return { inline_keyboard: rows };
-}
-
-export function accountText({ userId, used, limit, model, resetsIn, unlimited = false }) {
+export function accountText({ userId, used, limit, resetsIn, unlimited = false }) {
   const quotaLines = unlimited
     ? ["<b>ယနေ့ အသုံးပြုမှု</b> — ♾️ အကန့်အသတ်မရှိ (Admin)"]
     : [
@@ -68,7 +41,6 @@ export function accountText({ userId, used, limit, model, resetsIn, unlimited = 
     "<b>👤 အကောင့်</b>",
     "",
     `User ID — <code>${userId}</code>`,
-    `မော်ဒယ် — <b>${modelLabel(model)}</b>`,
     "",
     ...quotaLines,
   ].join("\n");
@@ -85,7 +57,7 @@ export function helpText(limit) {
     "<b>ဘာတွေ ရမလဲ</b>",
     "📥 ဖိုင် — TikTok ဗီဒီယို (no watermark) / YouTube အသံဖိုင်",
     "📝 Recap — မြန်မာလို Hook + အဓိကအချက် + နိဂုံး",
-    "🔊 အသံ — မြန်မာသံ နီလာ (auto ထွက်သည်)",
+    "🔊 အသံ — မြန်မာသံ (auto ထွက်သည်)",
     "",
     "<b>ကန့်သတ်ချက်</b>",
     `• တစ်နေ့ ${limit} ကြိမ်`,
@@ -95,14 +67,14 @@ export function helpText(limit) {
     "",
     "<b>Command များ</b>",
     "/start — ပင်မ menu",
-    "/models — မော်ဒယ် ရွေးချယ်ရန်",
     "/account — ယနေ့ အသုံးပြုမှု",
+    "/admin — Admin ဆက်သွယ်ရန်",
     "/help — ဤစာမျက်နှာ",
     "",
     "<b>အဆင်မပြေလျှင်</b>",
     "• လင့်ခ် မှန်ကန်ကြောင်း စစ်ပါ",
     "• ခဏနေပြီး ပြန်ကြိုးစားပါ",
-    "• YouTube ဗီဒီယိုများ ခဏခဏ မရနိုင်ပါက နောက်တစ်ကြိမ် ကြိုးစားပါ",
+    "• Admin ကို ဆက်သွယ်ပါ",
   ].join("\n");
 }
 
@@ -129,17 +101,28 @@ export function recapFooter({ model, platform, duration, remaining, limit }) {
   ].join("\n");
 }
 
+export function adminText() {
+  return [
+    "<b>💬 Admin ဆက်သွယ်ရန်</b>",
+    "",
+    "ပြဿနာ၊ အကြံပြုချက် သို့မဟုတ် အကြိမ်ရေ တိုးလိုပါက အောက်က ခလုတ်ဖြင့် ဆက်သွယ်ပါ။",
+    "",
+    "<i>ပြန်ကြားချိန် — မြန်မာစံတော်ချိန် နေ့ခင်း</i>",
+  ].join("\n");
+}
+
+export function adminKeyboard() {
+  return { inline_keyboard: [[{ text: "💬 Admin ထံ ပို့စာ", url: ADMIN_URL }]] };
+}
+
 export function menuKeyboard() {
   return {
     inline_keyboard: [
       [
-        { text: "🤖 မော်ဒယ်", callback_data: "menu:models" },
         { text: "👤 အကောင့်", callback_data: "menu:account" },
-      ],
-      [
         { text: "❓ အကူအညီ", callback_data: "menu:help" },
-        { text: "🎬 အသုံးပြုနည်း", callback_data: "menu:start" },
       ],
+      [{ text: "💬 Admin ဆက်သွယ်ရန်", url: ADMIN_URL }],
     ],
   };
 }

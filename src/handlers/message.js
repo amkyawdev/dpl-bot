@@ -1,7 +1,8 @@
+import { DEFAULT_MODEL } from "../config.js";
 import { escapeHtml, formatDuration, safeFilename } from "../lib/text.js";
 import { toUserMessage } from "../lib/errors.js";
 import { sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
-import { acquireLock, getModel, releaseLock } from "../lib/user.js";
+import { acquireLock, releaseLock } from "../lib/user.js";
 import { refundQuota, reserveQuota } from "../lib/quota.js";
 import { extractUrl, parseTarget } from "../lib/urls.js";
 import { Progress } from "../lib/progress.js";
@@ -50,7 +51,7 @@ async function runJob(env, msg, target, userId) {
     return;
   }
 
-  const model = await getModel(env, userId);
+  const model = env.DEFAULT_MODEL || DEFAULT_MODEL;
   let status;
   try {
     status = await sendMessage(env, chatId, "🔗 လင့်ခ် စစ်ဆေးနေသည်…");

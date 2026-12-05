@@ -1,12 +1,11 @@
 import { sendMessage } from "../lib/telegram.js";
 import { readQuota } from "../lib/quota.js";
-import { getModel } from "../lib/user.js";
 import {
   accountText,
+  adminKeyboard,
+  adminText,
   helpText,
   menuKeyboard,
-  modelsKeyboard,
-  modelsText,
   startText,
 } from "../texts.js";
 
@@ -19,13 +18,8 @@ export async function handleCommand(env, msg, command) {
     return sendMessage(env, chatId, startText(limit), { reply_markup: menuKeyboard() });
   }
 
-  if (command === "/models") {
-    const model = await getModel(env, userId);
-    return sendMessage(env, chatId, modelsText(model), { reply_markup: modelsKeyboard(model) });
-  }
-
   if (command === "/account") {
-    const [quota, model] = await Promise.all([readQuota(env, userId, limit), getModel(env, userId)]);
+    const quota = await readQuota(env, userId, limit);
     return sendMessage(
       env,
       chatId,
@@ -33,12 +27,15 @@ export async function handleCommand(env, msg, command) {
         userId,
         used: quota.used,
         limit,
-        model,
         resetsIn: quota.resetsIn,
         unlimited: Boolean(quota.unlimited),
       }),
       { reply_markup: menuKeyboard() },
     );
+  }
+
+  if (command === "/admin") {
+    return sendMessage(env, chatId, adminText(), { reply_markup: adminKeyboard() });
   }
 
   if (command === "/help") {
