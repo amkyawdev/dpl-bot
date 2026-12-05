@@ -221,3 +221,27 @@ async function viaEngine(engine, script) {
     provider: "engine",
   };
 }
+
+export async function probeEngine(engine) {
+  const base = engine.url.replace(/\/+$/, "");
+  const url = base.endsWith("/tts") ? base : `${base}/tts`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: "စမ်းသပ်",
+        voice: engine.voice || "my-MM-NilarNeural",
+        rate: "+0%",
+      }),
+    });
+    const contentType = res.headers.get("content-type") || "";
+    if (!res.ok) return { ok: false, detail: `HTTP ${res.status}` };
+    if (!/^audio\//i.test(contentType)) return { ok: false, detail: `content-type: ${contentType || "unknown"}` };
+    const size = (await res.arrayBuffer()).byteLength;
+    if (size < 500) return { ok: false, detail: `audio နည်းလွန်း (${size} bytes)` };
+    return { ok: true, detail: `${size} bytes` };
+  } catch (err) {
+    return { ok: false, detail: err?.message || "network error" };
+  }
+}

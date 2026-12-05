@@ -131,6 +131,9 @@ anywhere Python runs, then:
 /settts clear
 ```
 
+When you run `/settts`, the Worker immediately calls the backend with a short test text
+and reports the result, so a wrong URL or a closed port shows up right away.
+
 Before speaking, emoji, section labels (`🎬 ခေါင်းစဉ်:`), bullets and markdown are removed
 and the text is cut at a `။` boundary.
 

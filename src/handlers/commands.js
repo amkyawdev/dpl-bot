@@ -1,4 +1,5 @@
 import { escapeHtml } from "../lib/text.js";
+import { probeEngine } from "../services/tts.js";
 import { sendMessage } from "../lib/telegram.js";
 import { isAdmin, readQuota } from "../lib/quota.js";
 import {
@@ -116,14 +117,19 @@ export async function handleCommand(env, msg, command) {
       return sendMessage(env, chatId, "✅ TTS engine ရှင်းပြီးပါပြီ။", { reply_markup: menuKeyboard() });
     }
     if (parts[0]) {
-      await setTtsEngine(env, {
+      const engine = {
         url: parts[0],
         voice: parts[1] || "my-MM-NilarNeural",
         rate: parts[2] || "+0%",
-      });
-      return sendMessage(env, chatId, "✅ TTS engine သတ်မှတ်ပြီးပါပြီ။", {
-        reply_markup: menuKeyboard(),
-      });
+      };
+      await setTtsEngine(env, engine);
+
+      const probe = await probeEngine(engine);
+      const text = probe.ok
+        ? `✅ TTS engine သတ်မှတ်ပြီး — backend ချိတ်ဆက်မှု OK\n<code>${escapeHtml(engine.url)}</code> (${probe.detail})`
+        : `⚠️ TTS engine သတ်မှတ်ပြီး ဒါပေမယ့် backend မရပါ\n<code>${escapeHtml(engine.url)}</code>\n${escapeHtml(probe.detail)}`;
+
+      return sendMessage(env, chatId, text, { reply_markup: menuKeyboard() });
     }
 
     const engine = await getTtsEngine(env);

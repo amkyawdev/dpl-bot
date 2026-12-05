@@ -105,3 +105,29 @@ test("synthesize reports engine failures", async () => {
     globalThis.fetch = original;
   }
 });
+
+test("probeEngine confirms the backend returns audio", async () => {
+  const { probeEngine } = await import("../src/services/tts.js");
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response(new Uint8Array(4096), { headers: { "content-type": "audio/mpeg" } });
+  try {
+    const result = await probeEngine({ url: "https://tts.example.com" });
+    assert.equal(result.ok, true);
+    assert.match(result.detail, /4096 bytes/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("probeEngine reports a broken backend", async () => {
+  const { probeEngine } = await import("../src/services/tts.js");
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response("nope", { status: 502 });
+  try {
+    const result = await probeEngine({ url: "https://tts.example.com" });
+    assert.equal(result.ok, false);
+    assert.match(result.detail, /502/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
