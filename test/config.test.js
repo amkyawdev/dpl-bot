@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN_URL, DEFAULT_MODEL, MODELS, isKnownModel, modelLabel } from "../src/config.js";
+import { ADMIN_URL, DEFAULT_MODEL, MODELS, PROMPTS, isKnownModel, modelLabel } from "../src/config.js";
 import { accountText, helpText, menuKeyboard, recapFooter, startText } from "../src/texts.js";
 
 test("default model is part of the catalog", () => {
@@ -82,4 +82,12 @@ test("admin model keyboard marks the current model", async () => {
   assert.match(modelAdminText(DEFAULT_MODEL), /Admin/);
   assert.match(youtubeUnsupportedText(), /YouTube/);
   assert.match(youtubeUnsupportedText(), /TikTok/);
+});
+
+test("recap prompt is a clean spoken-narration brief", () => {
+  assert.match(PROMPTS.system, /ရုပ်ရှင် ဇာတ်ကြောင်းပြော/);
+  assert.match(PROMPTS.system, /မြင်ကွင်း/);
+  assert.match(PROMPTS.system, /နောက်တစ်ခန်းမှာတော့/);
+  assert.doesNotMatch(PROMPTS.system, /🎬/);
+  assert.doesNotMatch(PROMPTS.system, /\[/);
 });
