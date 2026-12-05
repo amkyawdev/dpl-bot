@@ -1,4 +1,4 @@
-import { ADMIN_URL, modelLabel } from "./config.js";
+import { ADMIN_URL, MODELS, modelLabel } from "./config.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -21,6 +21,10 @@ export function startText(limit) {
     "1️⃣ ဗီဒီယို လင့်ခ် ကူးယူပါ",
     "2️⃣ ဒီ chat ထဲ ပို့ပါ",
     "3️⃣ စောင့်ပါ — ဖိုင်နှင့် Recap ရပါမည်",
+    "",
+    "<b>နမူနာ လင့်ခ်များ</b>",
+    "• TikTok — https://www.tiktok.com/@tiktok/video/7106594312292453675",
+    "• YouTube — https://youtu.be/FzXXS31Sz6Q",
     "",
     `<b>ကန့်သတ်ချက်</b> — တစ်နေ့ ${limit} ကြိမ် (မြန်မာစံတော်ချိန် သန်းခေါင်တွင် ပြန်ပြည့်)`,
     "",
@@ -53,6 +57,10 @@ export function helpText(limit) {
     "<b>ထောက်ပံ့သော လင့်ခ်များ</b>",
     "• TikTok — tiktok.com, vm.tiktok.com",
     "• YouTube — youtube.com/watch, youtu.be, /shorts",
+    "",
+    "<b>နမူနာ</b>",
+    "• https://www.tiktok.com/@tiktok/video/7106594312292453675",
+    "• https://youtu.be/FzXXS31Sz6Q",
     "",
     "<b>ဘာတွေ ရမလဲ</b>",
     "📥 ဖိုင် — TikTok ဗီဒီယို (no watermark) / YouTube အသံဖိုင်",
@@ -125,4 +133,40 @@ export function menuKeyboard() {
       [{ text: "💬 Admin ဆက်သွယ်ရန်", url: ADMIN_URL }],
     ],
   };
+}
+
+export function modelAdminText(current) {
+  return [
+    "<b>🤖 မော်ဒယ် (Admin)</b>",
+    "",
+    `လက်ရှိ — <b>${modelLabel(current)}</b>`,
+    "",
+    "ခလုတ်တစ်ခု နှိပ်ပြီး ပြောင်းနိုင်သည်။",
+    "သို့မဟုတ် <code>/model gpt-5-mini</code> ကဲ့သို့ ပို့နိုင်သည်။",
+  ].join("\n");
+}
+
+export function modelAdminKeyboard(current) {
+  const rows = [];
+  for (let i = 0; i < MODELS.length; i += 2) {
+    rows.push(
+      MODELS.slice(i, i + 2).map((m) => ({
+        text: `${m.id === current ? "✅ " : ""}${m.label}`,
+        callback_data: `model:${m.id}`,
+      })),
+    );
+  }
+  rows.push([{ text: "⬅️ ပင်မ Menu", callback_data: "menu:start" }]);
+  return { inline_keyboard: rows };
+}
+
+export function youtubeUnsupportedText() {
+  return [
+    "<b>⚠️ YouTube လင့်ခ် မရနိုင်သေးပါ</b>",
+    "",
+    "YouTube ဒေါင်းလုဒ်အတွက် download service (cobalt/Piped) လိုအပ်ပါသည်။",
+    "TikTok လင့်ခ်များ အလုပ်လုပ်ပါသည်။",
+    "",
+    "အကူအညီ — Admin ကို ဆက်သွယ်ပါ။",
+  ].join("\n");
 }

@@ -1,12 +1,12 @@
-import { DEFAULT_MODEL } from "../config.js";
 import { escapeHtml, formatDuration, safeFilename } from "../lib/text.js";
 import { toUserMessage } from "../lib/errors.js";
 import { sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
 import { acquireLock, releaseLock } from "../lib/user.js";
+import { getGlobalModel } from "../lib/settings.js";
 import { refundQuota, reserveQuota } from "../lib/quota.js";
 import { extractUrl, parseTarget } from "../lib/urls.js";
 import { Progress } from "../lib/progress.js";
-import { busyText, limitText, menuKeyboard, recapFooter } from "../texts.js";
+import { busyText, limitText, menuKeyboard, recapFooter, youtubeUnsupportedText } from "../texts.js";
 import { downloadMedia, isVideo, resolveMedia } from "../services/media.js";
 import { transcribe } from "../services/transcribe.js";
 import { buildRecap } from "../services/recap.js";
@@ -26,6 +26,11 @@ export async function handleMessage(env, msg) {
   const target = parseTarget(url);
   if (!target) {
     await sendMessage(env, chatId, "❌ ဒီလင့်ခ်ကို မထောက်ပံ့ပါ။ TikTok နှင့် YouTube သာ ရပါသည်။");
+    return;
+  }
+
+  if (target.platform === "youtube" && !env.COBALT_API_URL && !env.PIPED_API_URL) {
+    await sendMessage(env, chatId, youtubeUnsupportedText(), { reply_markup: menuKeyboard() });
     return;
   }
 
@@ -51,7 +56,7 @@ async function runJob(env, msg, target, userId) {
     return;
   }
 
-  const model = env.DEFAULT_MODEL || DEFAULT_MODEL;
+  const model = await getGlobalModel(env);
   let status;
   try {
     status = await sendMessage(env, chatId, "🔗 လင့်ခ် စစ်ဆေးနေသည်…");

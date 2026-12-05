@@ -16,7 +16,8 @@ so no second Worker is needed:
 ## Features
 
 - `/start`, `/account`, `/admin`, `/help` with inline keyboards
-- One fixed model (`DEFAULT_MODEL`), no model picker — the menu links to the admin instead
+- `/model` — **admin only**; switches the global recap model (buttons or `/model <id>`)
+- Example TikTok and YouTube links are shown in `/start` and `/help`
 - Animated progress message (spinner + bar + elapsed time)
 - 3 runs/day/user in Asia/Yangon, refunded when a run fails
 - `ADMIN_ID` users bypass the limit (♾️ in `/account`)
@@ -129,7 +130,9 @@ and the text is cut at a `။` boundary.
 | tikwm (built in) | TikTok | No key; no-watermark MP4 |
 | Piped (`PIPED_API_URL`) | YouTube | Audio only |
 
-YouTube needs cobalt or Piped: Worker IPs are frequently blocked by YouTube itself.
+YouTube needs cobalt or Piped: Worker IPs are frequently blocked by YouTube itself. When
+neither is configured, a YouTube link gets an explanatory notice (and no quota is used)
+instead of a generic failure; TikTok works out of the box.
 
 ## Known limits
 

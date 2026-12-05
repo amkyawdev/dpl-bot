@@ -1,11 +1,15 @@
+import { escapeHtml } from "../lib/text.js";
 import { sendMessage } from "../lib/telegram.js";
-import { readQuota } from "../lib/quota.js";
+import { isAdmin, readQuota } from "../lib/quota.js";
+import { getGlobalModel, setGlobalModel } from "../lib/settings.js";
 import {
   accountText,
   adminKeyboard,
   adminText,
   helpText,
   menuKeyboard,
+  modelAdminKeyboard,
+  modelAdminText,
   startText,
 } from "../texts.js";
 
@@ -36,6 +40,29 @@ export async function handleCommand(env, msg, command) {
 
   if (command === "/admin") {
     return sendMessage(env, chatId, adminText(), { reply_markup: adminKeyboard() });
+  }
+
+  if (command === "/model") {
+    if (!isAdmin(env, userId)) {
+      return sendMessage(env, chatId, "⛔ ဒီ command ကို Admin သာ အသုံးပြုနိုင်သည်။", {
+        reply_markup: menuKeyboard(),
+      });
+    }
+
+    const arg = (msg.text || "").trim().split(/\s+/)[1];
+    if (arg) {
+      const ok = await setGlobalModel(env, arg);
+      const current = await getGlobalModel(env);
+      const text = ok
+        ? `✅ မော်ဒယ် ပြောင်းပြီး — <b>${escapeHtml(arg)}</b>`
+        : `❌ မသိသော မော်ဒယ် — <code>${escapeHtml(arg)}</code>`;
+      return sendMessage(env, chatId, text, { reply_markup: modelAdminKeyboard(current) });
+    }
+
+    const current = await getGlobalModel(env);
+    return sendMessage(env, chatId, modelAdminText(current), {
+      reply_markup: modelAdminKeyboard(current),
+    });
   }
 
   if (command === "/help") {

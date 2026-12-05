@@ -1,11 +1,14 @@
 import { answerCallback, editMessage } from "../lib/telegram.js";
-import { readQuota } from "../lib/quota.js";
+import { isAdmin, readQuota } from "../lib/quota.js";
+import { getGlobalModel, setGlobalModel } from "../lib/settings.js";
 import {
   accountText,
   adminKeyboard,
   adminText,
   helpText,
   menuKeyboard,
+  modelAdminKeyboard,
+  modelAdminText,
   startText,
 } from "../texts.js";
 
@@ -15,6 +18,22 @@ export async function handleCallback(env, cb) {
   const chatId = cb.message?.chat?.id;
   const messageId = cb.message?.message_id;
   const limit = Number(env.DAILY_LIMIT || 3);
+
+  if (data.startsWith("model:")) {
+    if (!isAdmin(env, userId)) {
+      await answerCallback(env, cb.id, "⛔ Admin သာ ပြောင်းနိုင်သည်");
+      return;
+    }
+    const id = data.slice("model:".length);
+    const ok = await setGlobalModel(env, id);
+    await answerCallback(env, cb.id, ok ? `✅ ${id}` : "မသိသော မော်ဒယ်");
+    if (ok && chatId && messageId) {
+      await editMessage(env, chatId, messageId, modelAdminText(id), {
+        reply_markup: modelAdminKeyboard(id),
+      });
+    }
+    return;
+  }
 
   await answerCallback(env, cb.id);
   if (!chatId || !messageId) return;

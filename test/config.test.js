@@ -62,3 +62,24 @@ test("recap footer carries model, platform and remaining quota", () => {
   assert.match(footer, /YouTube/);
   assert.match(footer, /1 \/ 3/);
 });
+
+test("start and help show TikTok and YouTube examples", () => {
+  const start = startText(3);
+  assert.match(start, /tiktok\.com\/@tiktok\/video\//);
+  assert.match(start, /youtu\.be\/FzXXS31Sz6Q/);
+
+  const help = helpText(3);
+  assert.match(help, /tiktok\.com\/@tiktok\/video\//);
+  assert.match(help, /youtu\.be\/FzXXS31Sz6Q/);
+});
+
+test("admin model keyboard marks the current model", async () => {
+  const { modelAdminKeyboard, modelAdminText, youtubeUnsupportedText } = await import("../src/texts.js");
+  const buttons = modelAdminKeyboard(DEFAULT_MODEL).inline_keyboard.flat();
+  assert.ok(buttons.some((b) => b.text.startsWith("✅")));
+  assert.ok(buttons.some((b) => b.callback_data === "model:gpt-5-mini"));
+  assert.ok(buttons.every((b) => b.callback_data.length <= 64));
+  assert.match(modelAdminText(DEFAULT_MODEL), /Admin/);
+  assert.match(youtubeUnsupportedText(), /YouTube/);
+  assert.match(youtubeUnsupportedText(), /TikTok/);
+});
