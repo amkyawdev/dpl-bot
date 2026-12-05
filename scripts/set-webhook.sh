@@ -12,6 +12,7 @@ curl -sS -X POST "${BASE}/setWebhook" \
   -d "{\"url\":\"${WORKER_URL%/}/webhook\",\"secret_token\":\"${WEBHOOK_SECRET}\",\"allowed_updates\":[\"message\",\"callback_query\"],\"drop_pending_updates\":true}"
 echo
 
+# Everyone sees these four.
 curl -sS -X POST "${BASE}/setMyCommands" \
   -H 'content-type: application/json' \
   -d '{"commands":[
@@ -21,3 +22,19 @@ curl -sS -X POST "${BASE}/setMyCommands" \
     {"command":"help","description":"အကူအညီ"}
   ]}'
 echo
+
+# Admins also see the management commands.
+if [ -n "${ADMIN_ID:-}" ]; then
+  curl -sS -X POST "${BASE}/setMyCommands" \
+    -H 'content-type: application/json' \
+    -d "{\"scope\":{\"type\":\"chat\",\"chat_id\":${ADMIN_ID}},\"commands\":[
+      {\"command\":\"start\",\"description\":\"ပင်မ menu\"},
+      {\"command\":\"account\",\"description\":\"ယနေ့ အသုံးပြုမှု\"},
+      {\"command\":\"model\",\"description\":\"မော်ဒယ် စီမံ (Admin)\"},
+      {\"command\":\"settts\",\"description\":\"TTS engine သတ်မှတ် (Admin)\"},
+      {\"command\":\"setresolver\",\"description\":\"Download resolver (Admin)\"},
+      {\"command\":\"admin\",\"description\":\"Admin ဆက်သွယ်ရန်\"},
+      {\"command\":\"help\",\"description\":\"အကူအညီ\"}
+    ]}"
+  echo
+fi
