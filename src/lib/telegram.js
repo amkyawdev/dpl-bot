@@ -131,3 +131,14 @@ export async function sendLong(env, chatId, text, extra = {}) {
   }
   return last;
 }
+
+export async function getTelegramFile(env, fileId) {
+  const info = await tg(env, "getFile", { file_id: fileId });
+  if (!info?.file_path) throw new Error("telegram file_path missing");
+  const res = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${info.file_path}`);
+  if (!res.ok) throw new Error(`telegram file download ${res.status}`);
+  return {
+    bytes: await res.arrayBuffer(),
+    contentType: res.headers.get("content-type") || "application/octet-stream",
+  };
+}

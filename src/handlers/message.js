@@ -1,6 +1,6 @@
 import { escapeHtml, formatDuration, safeBase, safeFilename } from "../lib/text.js";
 import { toUserMessage } from "../lib/errors.js";
-import { sendDocumentFile, sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
+import { getTelegramFile, sendDocumentFile, sendMediaFile, sendMessage, sendVoiceFile, splitForTelegram } from "../lib/telegram.js";
 import { acquireLock, releaseLock } from "../lib/user.js";
 import { isAdmin } from "../lib/quota.js";
 import { getGlobalModel, getResolver } from "../lib/settings.js";
@@ -17,7 +17,23 @@ import { pickTtsProvider, synthesize } from "../services/tts.js";
 export async function handleMessage(env, msg) {
   const chatId = msg.chat.id;
   const userId = msg.from?.id;
-  if (!msg.text || !userId) return;
+  if (!userId) return;
+
+  const attachment = msg.document || msg.video || msg.audio || msg.voice;
+  if (!msg.text && attachment) {
+    if (!(await acquireLock(env, userId))) {
+      await sendMessage(env, chatId, busyText());
+      return;
+    }
+    try {
+      await runFileJob(env, msg, attachment, userId);
+    } finally {
+      await releaseLock(env, userId);
+    }
+    return;
+  }
+
+  if (!msg.text) return;
 
   const url = extractUrl(msg.text);
   if (!url) {
@@ -190,6 +206,96 @@ async function runJob(env, msg, target, userId) {
   }
 }
 
+
+
+async function runFileJob(env, msg, attachment, userId) {
+  const chatId = msg.chat.id;
+  const limit = Number(env.DAILY_LIMIT || 3);
+
+  const reserved = await reserveQuota(env, userId, limit);
+  if (!reserved.allowed) {
+    await sendMessage(env, chatId, limitText(limit, reserved.resetsIn), { reply_markup: menuKeyboard() });
+    return;
+  }
+
+  const model = await getGlobalModel(env);
+  let status;
+  try {
+    status = await sendMessage(env, chatId, "📥 I got your file.");
+  } catch (err) {
+    await refundQuota(env, userId);
+    throw err;
+  }
+
+  const progress = new Progress(env, chatId, status.message_id);
+  progress.start();
+
+  try {
+    progress.setPhase("study");
+    const file = await getTelegramFile(env, attachment.file_id);
+
+    progress.setPhase("recap");
+    const stt = await transcribe(env, file.bytes, file.contentType);
+
+    const recap = await buildRecap(env, {
+      transcript: stt.text,
+      title: attachment.file_name || null,
+      durationSec: stt.durationSec,
+      model,
+    });
+
+    progress.setPhase("srt");
+    const srt = buildSrt(recap, stt.durationSec);
+
+    progress.setPhase("tts");
+    const voice = await maybeSynthesizeVoice(env, recap);
+
+    progress.setPhase("mp3");
+    const footer = recapFooter({
+      model,
+      platform: "text",
+      duration: stt.durationSec ? formatDuration(stt.durationSec) : null,
+      remaining: reserved.remaining,
+      limit,
+    });
+    for (const chunk of splitForTelegram(`${escapeHtml(recap)}${footer}`, 4000)) {
+      await sendMessage(env, chatId, chunk);
+    }
+
+    const base = safeBase(attachment.file_name, "recap");
+    if (srt) {
+      try {
+        await sendDocumentFile(env, chatId, {
+          bytes: new TextEncoder().encode(srt),
+          filename: `${base} recap.srt`,
+          caption: "📄 Recap subtitles",
+        });
+      } catch (err) {
+        console.error("send srt failed:", err?.description || err?.message);
+      }
+    }
+
+    if (voice?.bytes) {
+      await sendMediaFile(env, chatId, {
+        bytes: voice.bytes,
+        contentType: voice.contentType,
+        filename: `${base} tts.mp3`,
+        kind: "audio",
+        title: `${base} tts`,
+        performer: voice.voiceLabel,
+        caption: `🔊 ${voice.voiceLabel} • မြန်မာ Recap`,
+      });
+    } else if (voice?.note) {
+      await sendMessage(env, chatId, voice.note);
+    }
+
+    await progress.stop("✅ Finished processing.");
+  } catch (err) {
+    console.error("file job failed", err?.code || err?.name || "error", err?.message || String(err));
+    await refundQuota(env, userId);
+    await progress.stop(`❌ ${escapeHtml(toUserMessage(err))}`);
+  }
+}
 
 async function runTextJob(env, msg, text, userId) {
   const chatId = msg.chat.id;
