@@ -49,8 +49,16 @@ export async function resolveMedia(env, target) {
 }
 
 export async function downloadMedia(env, url) {
-  const res = await fetch(url, { headers: { "user-agent": UA }, redirect: "follow" });
+  const host = (() => { try { return new URL(url).hostname; } catch { return ""; } })();
+  const headers = {
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+    accept: "*/*",
+  };
+  if (/tiktok/i.test(host)) headers.referer = "https://www.tiktok.com/";
+
+  const res = await fetch(url, { headers, redirect: "follow" });
   if (!res.ok) {
+    console.error("download failed", res.status, host);
     throw new UserError("မီဒီယာ ဒေါင်းလုဒ် မအောင်မြင်ပါ။ ခဏနေမှ ပြန်ကြိုးစားပါ။", "DOWNLOAD_FAILED");
   }
 

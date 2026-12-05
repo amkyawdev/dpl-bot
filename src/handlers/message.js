@@ -145,6 +145,7 @@ async function runJob(env, msg, target, userId) {
 
     console.log("job done", JSON.stringify({ user: userId, model, via: media.via }));
   } catch (err) {
+    console.error("job failed", err?.code || err?.name || "error", err?.message || String(err));
     await refundQuota(env, userId);
     await progress.stop(`❌ ${escapeHtml(toUserMessage(err))}`);
   }
