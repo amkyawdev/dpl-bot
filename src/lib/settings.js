@@ -1,18 +1,58 @@
-import { DEFAULT_MODEL, isKnownModel } from "../config.js";
+import { DEFAULT_MODEL, MODELS, isKnownModel } from "../config.js";
 import { getStore } from "./store.js";
 
 const MODEL_KEY = "model:global";
 const RESOLVER_KEY = "resolver";
 const TTS_KEY = "tts:engine";
+const MODELS_KEY = "models:list";
+
+export async function getModels(env) {
+  const stored = await getStore(env).get(MODELS_KEY, "json");
+  if (Array.isArray(stored) && stored.length) return stored;
+  return MODELS.map((m) => ({ id: m.id, label: m.label }));
+}
+
+async function saveModels(env, list) {
+  await getStore(env).put(MODELS_KEY, JSON.stringify(list));
+  return list;
+}
+
+export async function addModel(env, id, label) {
+  if (!/^[a-z0-9.\-]{2,64}$/.test(id)) return { ok: false, error: "invalid id" };
+  const list = await getModels(env);
+  if (list.some((m) => m.id === id)) return { ok: false, error: "already exists" };
+  list.push({ id, label: label || id });
+  await saveModels(env, list);
+  return { ok: true, list };
+}
+
+export async function removeModel(env, id) {
+  const list = await getModels(env);
+  if (list.length <= 1) return { ok: false, error: "last model" };
+  const next = list.filter((m) => m.id !== id);
+  if (next.length === list.length) return { ok: false, error: "not found" };
+  await saveModels(env, next);
+  return { ok: true, list: next };
+}
+
+export async function resetModels(env) {
+  await getStore(env).delete(MODELS_KEY);
+  return getModels(env);
+}
 
 export async function getGlobalModel(env) {
+  const list = await getModels(env);
   const stored = await getStore(env).get(MODEL_KEY);
-  if (isKnownModel(stored)) return stored;
-  return isKnownModel(env.DEFAULT_MODEL) ? env.DEFAULT_MODEL : DEFAULT_MODEL;
+  if (stored && list.some((m) => m.id === stored)) return stored;
+
+  const fallback = env.DEFAULT_MODEL;
+  if (fallback && list.some((m) => m.id === fallback)) return fallback;
+  return list[0].id;
 }
 
 export async function setGlobalModel(env, model) {
-  if (!isKnownModel(model)) return false;
+  const list = await getModels(env);
+  if (!list.some((m) => m.id === model)) return false;
   await getStore(env).put(MODEL_KEY, model);
   return true;
 }

@@ -1,6 +1,6 @@
 import { answerCallback, editMessage } from "../lib/telegram.js";
 import { isAdmin, readQuota } from "../lib/quota.js";
-import { getGlobalModel, setGlobalModel } from "../lib/settings.js";
+import { getGlobalModel, getModels, setGlobalModel } from "../lib/settings.js";
 import {
   accountText,
   adminKeyboard,
@@ -28,8 +28,9 @@ export async function handleCallback(env, cb) {
     const ok = await setGlobalModel(env, id);
     await answerCallback(env, cb.id, ok ? `✅ ${id}` : "မသိသော မော်ဒယ်");
     if (ok && chatId && messageId) {
-      await editMessage(env, chatId, messageId, modelAdminText(id), {
-        reply_markup: modelAdminKeyboard(id),
+      const models = await getModels(env);
+      await editMessage(env, chatId, messageId, modelAdminText(id, models), {
+        reply_markup: modelAdminKeyboard(id, models),
       });
     }
     return;

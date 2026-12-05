@@ -135,23 +135,29 @@ export function menuKeyboard() {
   };
 }
 
-export function modelAdminText(current) {
+export function modelAdminText(current, models = MODELS) {
+  const currentLabel = models.find((m) => m.id === current)?.label || modelLabel(current);
   return [
     "<b>🤖 မော်ဒယ် (Admin)</b>",
     "",
-    `လက်ရှိ — <b>${modelLabel(current)}</b>`,
+    `လက်ရှိ — <b>${currentLabel}</b>`,
+    `စာရင်း — ${models.length} ခု`,
     "",
     "ခလုတ်တစ်ခု နှိပ်ပြီး ပြောင်းနိုင်သည်။",
-    "သို့မဟုတ် <code>/model gpt-5-mini</code> ကဲ့သို့ ပို့နိုင်သည်။",
+    "",
+    "<b>စာရင်း ပြင်ရန်</b>",
+    "<code>/model add gpt-5.2</code>",
+    "<code>/model remove gpt-5.2</code>",
+    "<code>/model reset</code>",
   ].join("\n");
 }
 
-export function modelAdminKeyboard(current) {
+export function modelAdminKeyboard(current, models = MODELS) {
   const rows = [];
-  for (let i = 0; i < MODELS.length; i += 2) {
+  for (let i = 0; i < models.length; i += 2) {
     rows.push(
-      MODELS.slice(i, i + 2).map((m) => ({
-        text: `${m.id === current ? "✅ " : ""}${m.label}`,
+      models.slice(i, i + 2).map((m) => ({
+        text: `${m.id === current ? "✅ " : ""}${m.label || m.id}`,
         callback_data: `model:${m.id}`,
       })),
     );

@@ -17,6 +17,7 @@ so no second Worker is needed:
 
 - `/start`, `/account`, `/admin`, `/help` with inline keyboards
 - `/model` — **admin only**; switches the global recap model (buttons or `/model <id>`)
+- `/model add <id> [label]`, `/model remove <id>`, `/model reset` — **admin only**; edit the model list
 - `/setresolver` — **admin only**; points the bot at a cobalt/Piped resolver at runtime
 - `/settts` — **admin only**; points the bot at a Nilar TTS engine (`POST /tts`)
 - Example TikTok and YouTube links are shown in `/start` and `/help`

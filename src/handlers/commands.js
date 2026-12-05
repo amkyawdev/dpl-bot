@@ -3,9 +3,13 @@ import { probeEngine } from "../services/tts.js";
 import { sendMessage } from "../lib/telegram.js";
 import { isAdmin, readQuota } from "../lib/quota.js";
 import {
+  addModel,
   getGlobalModel,
+  getModels,
   getResolver,
   getTtsEngine,
+  removeModel,
+  resetModels,
   setGlobalModel,
   setResolver,
   setTtsEngine,
@@ -59,19 +63,51 @@ export async function handleCommand(env, msg, command) {
       });
     }
 
-    const arg = (msg.text || "").trim().split(/\s+/)[1];
-    if (arg) {
-      const ok = await setGlobalModel(env, arg);
-      const current = await getGlobalModel(env);
-      const text = ok
-        ? `✅ မော်ဒယ် ပြောင်းပြီး — <b>${escapeHtml(arg)}</b>`
-        : `❌ မသိသော မော်ဒယ် — <code>${escapeHtml(arg)}</code>`;
-      return sendMessage(env, chatId, text, { reply_markup: modelAdminKeyboard(current) });
+    const parts = (msg.text || "").trim().split(/\s+/).slice(1);
+    const sub = parts[0];
+
+    if (sub === "add" && parts[1]) {
+      const result = await addModel(env, parts[1], parts[2]);
+      const [current, models] = await Promise.all([getGlobalModel(env), getModels(env)]);
+      const head = result.ok
+        ? `✅ မော်ဒယ် ထည့်ပြီး — <b>${escapeHtml(parts[1])}</b>`
+        : `❌ မထည့်နိုင်ပါ — ${escapeHtml(result.error)}`;
+      return sendMessage(env, chatId, `${head}\n\n${modelAdminText(current, models)}`, {
+        reply_markup: modelAdminKeyboard(current, models),
+      });
     }
 
-    const current = await getGlobalModel(env);
-    return sendMessage(env, chatId, modelAdminText(current), {
-      reply_markup: modelAdminKeyboard(current),
+    if (sub === "remove" && parts[1]) {
+      const result = await removeModel(env, parts[1]);
+      const [current, models] = await Promise.all([getGlobalModel(env), getModels(env)]);
+      const head = result.ok
+        ? `🗑 ဖယ်ပြီး — <b>${escapeHtml(parts[1])}</b>`
+        : `❌ မဖယ်နိုင်ပါ — ${escapeHtml(result.error)}`;
+      return sendMessage(env, chatId, `${head}\n\n${modelAdminText(current, models)}`, {
+        reply_markup: modelAdminKeyboard(current, models),
+      });
+    }
+
+    if (sub === "reset") {
+      const models = await resetModels(env);
+      const current = await getGlobalModel(env);
+      return sendMessage(env, chatId, `♻️ မူရင်း စာရင်း ပြန်ထားပြီး\n\n${modelAdminText(current, models)}`, {
+        reply_markup: modelAdminKeyboard(current, models),
+      });
+    }
+
+    if (sub && sub !== "list") {
+      const ok = await setGlobalModel(env, sub);
+      const [current, models] = await Promise.all([getGlobalModel(env), getModels(env)]);
+      const text = ok
+        ? `✅ မော်ဒယ် ပြောင်းပြီး — <b>${escapeHtml(sub)}</b>`
+        : `❌ စာရင်းထဲ မပါပါ — <code>${escapeHtml(sub)}</code>\n/model add ${escapeHtml(sub)} ဖြင့် ထည့်နိုင်သည်။`;
+      return sendMessage(env, chatId, text, { reply_markup: modelAdminKeyboard(current, models) });
+    }
+
+    const [current, models] = await Promise.all([getGlobalModel(env), getModels(env)]);
+    return sendMessage(env, chatId, modelAdminText(current, models), {
+      reply_markup: modelAdminKeyboard(current, models),
     });
   }
 

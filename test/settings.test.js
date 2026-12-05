@@ -35,3 +35,29 @@ test("resolver settings can be overridden and cleared", async () => {
   assert.equal(resolver.cobaltUrl, "");
   assert.equal(resolver.pipedUrl, "");
 });
+
+test("model list can be added to, selected, removed and reset", async () => {
+  const { addModel, getGlobalModel, getModels, removeModel, resetModels, setGlobalModel } = await import(
+    "../src/lib/settings.js"
+  );
+  const env = { QUOTA: new FakeKV() };
+
+  const initial = await getModels(env);
+  assert.ok(initial.length >= 8);
+
+  assert.equal((await addModel(env, "gpt-5.2", "GPT-5.2")).ok, true);
+  assert.equal((await addModel(env, "gpt-5.2")).ok, false);
+  assert.equal((await addModel(env, "BAD ID!")).ok, false);
+
+  const list = await getModels(env);
+  assert.ok(list.some((m) => m.id === "gpt-5.2"));
+
+  assert.equal(await setGlobalModel(env, "gpt-5.2"), true);
+  assert.equal(await getGlobalModel(env), "gpt-5.2");
+
+  assert.equal((await removeModel(env, "gpt-5.2")).ok, true);
+  assert.notEqual(await getGlobalModel(env), "gpt-5.2");
+
+  const reset = await resetModels(env);
+  assert.equal(reset.length, 8);
+});
