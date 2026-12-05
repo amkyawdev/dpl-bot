@@ -1,0 +1,38 @@
+# Deploys the bot onto the existing `tts` Worker (no new Worker).
+# The TTS routes stay untouched; only /webhook is new.
+name = "tts"
+main = "worker/merged.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "*"
+CHATANYWHERE_BASE_URL = "https://api.chatanywhere.tech/v1"
+DEFAULT_MODEL = "gpt-5.4-mini"
+DAILY_LIMIT = "3"
+TRANSCRIBE_PROVIDER = "auto"
+WHISPER_MODEL = "@cf/openai/whisper-large-v3-turbo"
+CHATANYWHERE_WHISPER_MODEL = "whisper-1"
+MAX_AUDIO_MB = "24"
+WORKERS_AI_MAX_MB = "4"
+MAX_TRANSCRIPT_CHARS = "24000"
+MAX_CHUNKS = "4"
+SEND_MEDIA = "true"
+MAX_UPLOAD_MB = "24"
+TTS_ENABLED = "true"
+TTS_PROVIDER = "auto"
+TTS_WORKER_URL = "https://tts.burme.workers.dev"
+TTS_WORKER_ENGINE = "edge"
+TTS_VOICE = "my-MM-NilarNeural"
+TTS_MAX_CHARS = "3000"
+TTS_AS = "audio"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "QUOTA_DO"
+class_name = "QuotaDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuotaDO"]
